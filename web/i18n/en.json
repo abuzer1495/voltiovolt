@@ -561,6 +561,7 @@
   "health.attention": "Attention",
   "health.problem": "Problem",
   "health.comm_lost": "No communication with the UPS.",
+  "health.detecting": "VoltioVolt looks for the UPS. The values come in a few seconds.",
   "health.countdown": "The computer shuts down soon.",
   "health.low_battery": "The battery is low.",
   "health.fault": "The UPS reports a fault.",

@@ -8,6 +8,7 @@ import { App } from '../src/app';
 import { setLang, t } from '../src/i18n';
 import { loadMode, setMode, ui, UI_MODE_KEY } from '../src/mode';
 import { Simple, health, plainEvent, triggerSentence } from '../src/screens/simple';
+import { modeOf } from '../src/screens/dashboard';
 import { app } from '../src/state';
 import * as fake from './fakebridge';
 
@@ -93,6 +94,8 @@ describe('health rules', () => {
     ['temperature 45 °C', st({}, { 'ups.temperature': 45 }), 'health.temp_high'],
     ['communication lost', st({ comm_lost: true }), 'health.comm_lost'],
     ['no connection', st({}, {}, 'disconnected'), 'health.comm_lost'],
+    ['looking for the UPS at the start', st({}, {}, 'detecting'), 'health.detecting'],
+    ['comm lost during detection', st({ comm_lost: true }, {}, 'detecting'), 'health.comm_lost'],
     ['runtime low (WARNING)', st({ active: ['RUNTIME_LOW'] }), 'health.runtime_low'],
   ])('Attention: %s', (_n, s, key) => {
     const h = health(s, null);
@@ -212,5 +215,15 @@ describe('mode switch', () => {
     await setMode('expert');
     ui.set({ mode: 'simple', loaded: false });
     expect(await loadMode()).toBe('expert');
+  });
+});
+
+describe('start: vltd looks for the UPS', () => {
+  it('is not shown as a lost link', () => {
+    const h = health(st({}, {}, 'detecting'), null);
+    expect(h.reasons.map((r) => r.key)).not.toContain('health.comm_lost');
+    expect(modeOf(st({}, {}, 'detecting'))).toBe('unknown');
+    expect(modeOf(st({ comm_lost: true }, {}, 'detecting'))).toBe('comm_lost');
+    expect(modeOf(st({}, {}, 'comm lost'))).toBe('comm_lost');
   });
 });

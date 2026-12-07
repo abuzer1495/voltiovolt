@@ -562,6 +562,7 @@
   "health.problem": "Sorun",
   "health.good.sentence": "Her şey yolunda. UPS şebekeden çalışıyor.",
   "health.comm_lost": "UPS ile iletişim yok.",
+  "health.detecting": "VoltioVolt UPS'i arıyor. Değerler birkaç saniye içinde gelir.",
   "health.countdown": "Bilgisayar yakında kapanacak.",
   "health.low_battery": "Akü düşük.",
   "health.fault": "UPS bir arıza bildiriyor.",

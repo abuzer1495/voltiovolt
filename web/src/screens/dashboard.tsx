@@ -12,6 +12,8 @@ export type Mode = 'mains' | 'battery' | 'bypass' | 'fault' | 'comm_lost' | 'unk
 /** modeOf returns the UPS mode of a status push. */
 export function modeOf(s: StatusPush | null): Mode {
   if (!s) return 'unknown';
+  // "detecting": vltd looks for the UPS (start); there are no values yet.
+  if (s.device?.state === 'detecting' && !s.ups?.comm_lost) return 'unknown';
   if (s.device?.state !== 'connected' || s.ups?.comm_lost) return 'comm_lost';
   const active = s.ups?.active ?? [];
   if (active.includes('UPS_FAULT')) return 'fault';

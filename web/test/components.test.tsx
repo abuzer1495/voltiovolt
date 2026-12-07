@@ -9,7 +9,7 @@ import type { Countdown, PolicyInfo } from '../src/api';
 import { CountdownBanner } from '../src/banners';
 import { setLang, t } from '../src/i18n';
 import { canActivate, FIELDS } from '../src/policyform';
-import { Policy, PolicyForm } from '../src/screens/policy';
+import { currentSim, Policy, PolicyForm } from '../src/screens/policy';
 import { Login, PinRules, SetPin } from '../src/screens/pin';
 import { Device, SCAN_TEXT } from '../src/screens/device';
 import { UNTIL_LOW_TEXT, UPSControl } from '../src/screens/ups';
@@ -228,6 +228,31 @@ describe('activation button rule', () => {
   it('the button is off when locked', async () => {
     await policyScreen(pol({ last_simulation: passed('v1abcdef0123456789') }), false);
     expect(byText(t('policy.activate')).disabled).toBe(true);
+  });
+});
+
+describe('Simulation result on the Policy screen', () => {
+  const v = 'v1abcdef0123456789';
+  it('currentSim shows only a result of the current version and no unsaved change', () => {
+    const r = passed(v).result;
+    expect(currentSim(null, pol({ last_simulation: passed(v) }), false)).toEqual(r);
+    expect(currentSim(null, pol({ last_simulation: passed('old') }), false)).toBeNull();
+    expect(currentSim(null, pol({ last_simulation: passed(v) }), true)).toBeNull();
+    expect(currentSim(r as never, pol(), false)).toEqual(r);
+    expect(currentSim(null, null, false)).toBeNull();
+  });
+  it('hides the old result when the edit form changes', async () => {
+    const p = pol({ last_simulation: passed(v) });
+    fake.handlers.Policy = () => p;
+    fake.handlers.ShutdownStatus = () => ({ active: false });
+    app.set({ auth: { pin_set: true, elevated: true } as never, policy: p });
+    await show(<Policy />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(root.querySelector('#sim-title')).not.toBeNull();
+    await click(byText(t('policy.edit')));
+    expect(root.querySelector('#sim-title')).not.toBeNull();
+    await type('#pf-countdown_seconds', '120');
+    expect(root.querySelector('#sim-title')).toBeNull();
   });
 });
 

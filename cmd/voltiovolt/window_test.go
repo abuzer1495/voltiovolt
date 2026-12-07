@@ -50,3 +50,45 @@ func TestRunHasNoSetSize(t *testing.T) {
 	}
 	t.Fatal("func run not found")
 }
+
+// The native dialogs on Linux show the GTK program name as the title.
+// application.Options must set Linux.ProgramName to the product name, not
+// leave the default (the file name of the program).
+func TestLinuxProgramName(t *testing.T) {
+	if appName != "VoltioVolt" {
+		t.Fatalf("appName %q", appName)
+	}
+	f, err := parser.ParseFile(token.NewFileSet(), "main.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	ast.Inspect(f, func(n ast.Node) bool {
+		kv, ok := n.(*ast.KeyValueExpr)
+		if !ok {
+			return true
+		}
+		if k, ok := kv.Key.(*ast.Ident); !ok || k.Name != "Linux" {
+			return true
+		}
+		lit, ok := kv.Value.(*ast.CompositeLit)
+		if !ok {
+			return true
+		}
+		for _, e := range lit.Elts {
+			p, ok := e.(*ast.KeyValueExpr)
+			if !ok {
+				continue
+			}
+			if k, ok := p.Key.(*ast.Ident); ok && k.Name == "ProgramName" {
+				if v, ok := p.Value.(*ast.Ident); ok && v.Name == "appName" {
+					found = true
+				}
+			}
+		}
+		return true
+	})
+	if !found {
+		t.Fatal("application.Options has no Linux.ProgramName: appName")
+	}
+}

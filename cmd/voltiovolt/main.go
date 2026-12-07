@@ -240,12 +240,13 @@ func run(dir string, opt demoOpts) error {
 	})
 	m.SetEmitter(emitter{app})
 	m.SetOpenURL(app.Browser.OpenURL)
+	width, height := windowSize(opt)
 	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:      "main",
 		Title:     vltversion.WindowTitle(version),
 		Linux:     application.LinuxWindow{Icon: appicon.PNG(256)},
-		Width:     1100,
-		Height:    760,
+		Width:     width,
+		Height:    height,
 		MinWidth:  gui.MinWindowWidth,
 		MinHeight: gui.MinWindowHeight,
 		URL:       "/",
@@ -260,7 +261,6 @@ func run(dir string, opt demoOpts) error {
 	})
 	watchWindow(app, win)
 	if demoToolsEnabled && opt.any() {
-		win.SetSize(shotnav.Width, shotnav.Height)
 		win.RegisterHook(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
 			if js := demoNavJS(opt.Screen); js != "" {
 				win.ExecJS(js)
@@ -288,6 +288,23 @@ func watchWindow(app *application.App, win *application.WebviewWindow) {
 	win.OnWindowEvent(events.Common.WindowRestore, state(true))
 	win.OnWindowEvent(events.Common.WindowShow, state(true))
 }
+
+// windowSize is the first size of the main window. A test build with the
+// capture flags uses the capture size (VLT-IS-009). The size is given in
+// the window options: a call of SetSize before app.Run waits for the main
+// loop, which has not started yet, and the window never opens.
+func windowSize(opt demoOpts) (int, int) {
+	if demoToolsEnabled && opt.any() {
+		return shotnav.Width, shotnav.Height
+	}
+	return defaultWidth, defaultHeight
+}
+
+// Default size of the main window.
+const (
+	defaultWidth  = 1100
+	defaultHeight = 760
+)
 
 func showStillMonitoring(app *application.App, dir string) {
 	marker := filepath.Join(dir, ".tray-hint-shown")

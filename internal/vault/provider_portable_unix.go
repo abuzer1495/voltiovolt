@@ -156,7 +156,11 @@ func readDEKFile(path string) ([]byte, error) {
 		return nil, err
 	}
 	if len(b) != DEKSize {
+		foreign := isDPAPIBlob(b)
 		wipe(b)
+		if foreign {
+			return nil, fmt.Errorf("%w: %s is a Windows DPAPI blob", ErrForeignDEK, PortableDEKFile)
+		}
 		return nil, fmt.Errorf("vault: DEK file has %d bytes", len(b))
 	}
 	return b, nil

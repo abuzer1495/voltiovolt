@@ -219,7 +219,7 @@
   "help.telegram.pair": "Open your bot in Telegram, send \"/start\" and the 6-digit code.",
   "help.telegram.pair.more": "The chat appears in the list. Then send /durum to test.",
   "help.telegram.token": "Get a token from Telegram @BotFather, then paste it here.",
-  "help.telegram.token.example": "123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ",
+  "help.telegram.token.example": "e.g. 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ",
   "help.telegram.token.more": "Steps: (1) In Telegram, open @BotFather. (2) Send /newbot. (3) Give a name and a user name that ends with \"bot\". (4) BotFather sends the token. Copy it here. Example format: 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ (fake).",
   "hist.battery": "Battery voltage and charge",
   "hist.frequency": "Frequency",

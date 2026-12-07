@@ -59,3 +59,32 @@ func TestExactTexts(t *testing.T) {
 		t.Fatal(TextQuitConfirm)
 	}
 }
+
+func TestExpectDialectChoices(t *testing.T) {
+	if got := dialectChoices(); got != "megatec, voltronic-qs or voltronic" {
+		t.Fatalf("help %q", got)
+	}
+	for _, d := range []string{"megatec", "voltronic-qs", "voltronic"} {
+		if !validDialect(d) {
+			t.Errorf("%s refused", d)
+		}
+	}
+	for _, d := range []string{"", "qs", "Megatec", "voltronic_qs"} {
+		if validDialect(d) {
+			t.Errorf("%q accepted", d)
+		}
+	}
+}
+
+func TestCheckDemoOpts(t *testing.T) {
+	for _, o := range []demoOpts{{}, {Demo: true}, {Screen: "device"}, {Screen: "wizard/pin", Lang: "tr", Mode: "expert"}} {
+		if err := checkDemoOpts(o); err != nil {
+			t.Errorf("%+v: %v", o, err)
+		}
+	}
+	for _, o := range []demoOpts{{Screen: "nosuch"}, {Screen: "wizard/nosuch"}, {Lang: "de"}, {Mode: "x"}} {
+		if err := checkDemoOpts(o); err == nil {
+			t.Errorf("%+v accepted", o)
+		}
+	}
+}

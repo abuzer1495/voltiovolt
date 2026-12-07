@@ -551,3 +551,39 @@ func TestOSShutdownCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestScenarioLowBatteryShortDelay is the regression test of a policy
+// with a short on-battery delay: the countdown of on_battery_seconds
+// starts before LOW_BATTERY. The scripted operator cancel must not hit
+// that countdown; the Simulation passes and Activate is permitted.
+func TestScenarioLowBatteryShortDelay(t *testing.T) {
+	for _, tc := range []struct{ delay, countdown int }{{5, 10}, {5, 60}, {1, 10}, {15, 10}, {25, 10}} {
+		c := DefaultConfig()
+		c.OnBatterySeconds, c.CountdownSeconds = tc.delay, tc.countdown
+		r := Simulate(c, t0)
+		var low *ScenarioResult
+		for i := range r.Scenarios {
+			if r.Scenarios[i].Name == ScenarioLowBattery {
+				low = &r.Scenarios[i]
+			}
+		}
+		if !r.Passed || low == nil || low.Outcome != OutcomeShutdown {
+			b, _ := json.MarshalIndent(r, "", " ")
+			t.Fatalf("delay %d countdown %d: %s", tc.delay, tc.countdown, b)
+		}
+		for _, k := range kinds(low.Steps) {
+			if len(k) > 7 && k[:7] == "cancel:" {
+				t.Errorf("delay %d countdown %d: operator cancel %v", tc.delay, tc.countdown, kinds(low.Steps))
+			}
+		}
+	}
+	// A long countdown is still running at LOW_BATTERY: the cancel is
+	// refused.
+	c := DefaultConfig()
+	c.OnBatterySeconds, c.CountdownSeconds = 5, 60
+	for _, s := range Simulate(c, t0).Scenarios {
+		if s.Name == ScenarioLowBattery && !contains(kinds(s.Steps), "cancel_refused:LOW_BATTERY active") {
+			t.Errorf("no refused cancel: %v", kinds(s.Steps))
+		}
+	}
+}

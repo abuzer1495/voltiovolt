@@ -18,6 +18,7 @@
 package vault
 
 import (
+	"bytes"
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
@@ -215,6 +216,9 @@ func (v *Vault) open(ctx context.Context) {
 		v.st.SetMACKey(nil)
 		v.log.Warn("vault not configured: no DEK; functions that need a Secret are off")
 		return
+	case errors.Is(err, ErrForeignDEK):
+		v.setLocked(ctx, ReasonForeignDEK, err)
+		return
 	case err != nil:
 		v.setLocked(ctx, "host binding failed", err)
 		return
@@ -253,6 +257,29 @@ func (v *Vault) setAvailable(mode string) {
 		v.status.State = StateReduced
 		v.status.Reason = "key mode unknown"
 	}
+}
+
+// ErrForeignDEK is the error of a DEK file that another operating system
+// made: for example a Windows DPAPI blob in a data folder that a Linux
+// VoltioVolt opens, or a raw Linux DEK that a Windows VoltioVolt opens.
+// The folder is shared between the two programs; the DEK cannot be
+// used on this computer.
+var ErrForeignDEK = errors.New("vault: the DEK file was made by VoltioVolt on another operating system")
+
+// ReasonForeignDEK is the locked reason of ErrForeignDEK.
+const ReasonForeignDEK = "DEK file from another operating system"
+
+// dpapiProvider is the DPAPI provider GUID df9d8cd0-1501-11d1-8c7a-00c04fc297eb
+// as it is stored in a DPAPI blob, after the version 1 (4 bytes).
+var dpapiProvider = []byte{0x01, 0x00, 0x00, 0x00, 0xd0, 0x8c, 0x9d, 0xdf, 0x01, 0x15, 0xd1, 0x11, 0x8c, 0x7a, 0x00, 0xc0, 0x4f, 0xc2, 0x97, 0xeb}
+
+// wineDPAPI is the start of a DPAPI blob that Wine makes (version 1 and
+// the text "Wine Crypt32 ok"). VoltioVolt.exe under Wine writes it.
+var wineDPAPI = append([]byte{0x01, 0x00, 0x00, 0x00}, "Wine Crypt32 ok\x00"...)
+
+// isDPAPIBlob reports whether b starts like a Windows (or Wine) DPAPI blob.
+func isDPAPIBlob(b []byte) bool {
+	return bytes.HasPrefix(b, dpapiProvider) || bytes.HasPrefix(b, wineDPAPI)
 }
 
 func (v *Vault) checkCanary(ctx context.Context) error {

@@ -37,6 +37,28 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   return s;
 }
 
+/**
+ * tn returns a count with its word in the plural form of the current
+ * language: key.one or key.other (Intl.PluralRules), with {n} replaced.
+ * For example tn('unit.n.minutes', 1) is "1 minute" and
+ * tn('unit.n.minutes', 5) is "5 minutes". A value that is not a number
+ * uses key.other.
+ */
+export function tn(key: string, n: number | string): string {
+  const v = typeof n === 'number' ? n : Number(String(n).trim());
+  let form = 'other';
+  if (String(n).trim() !== '' && Number.isFinite(v)) {
+    try {
+      form = new Intl.PluralRules(current).select(v);
+    } catch {
+      form = v === 1 ? 'one' : 'other';
+    }
+  }
+  const k = key + '.' + form;
+  const has = dictionaries[current][k] !== undefined || dictionaries.en[k] !== undefined;
+  return t(has ? k : key + '.other', { n: String(n) });
+}
+
 /** useLang renders the component again after a language change. */
 export function useLang(): Lang {
   const [, setN] = useState(0);

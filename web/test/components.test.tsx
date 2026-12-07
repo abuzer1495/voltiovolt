@@ -383,7 +383,7 @@ describe('Policy UPS output off', () => {
   it('shows the WARNING, the text with the values and the ranges', async () => {
     await show(<PolicyForm p={pol()} onSaved={() => undefined} />);
     expect(root.textContent).toContain('An incorrect delay can turn off the power before the computer has shut down. Data can be lost.');
-    expect(root.textContent).toContain('The UPS turns off its output 2 minutes after the shutdown starts. The computer must shut down in less time. The UPS turns on its output 1 minutes later.');
+    expect(root.textContent).toContain('The UPS turns off its output 2 minutes after the shutdown starts. The computer must shut down in less time. The UPS turns on its output 1 minute later.');
     expect($('#pf-ups_off-delay_minutes-hint').textContent).toContain('10');
     expect($('#pf-ups_off-restore_minutes-hint').textContent).toContain('9999');
   });

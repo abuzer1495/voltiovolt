@@ -97,6 +97,10 @@ func (p *DPAPIProvider) Load(context.Context) ([]byte, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
+	if len(w) == DEKSize && !isDPAPIBlob(w) {
+		wipe(w)
+		return nil, "", fmt.Errorf("%w: %s is a raw DEK (Linux)", ErrForeignDEK, WrappedDEKFile)
+	}
 	dek, err := p.Unprotect(w)
 	if err != nil {
 		return nil, "", err

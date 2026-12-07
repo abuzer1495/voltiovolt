@@ -59,7 +59,7 @@ func main() {
 	showVersion := fs.Bool("version", false, "print the version and exit")
 	selfTest := fs.Bool("self-test", false, "start with the simulator, run a short check and stop")
 	testConn := fs.Bool("test-connection", false, "with --self-test: use the test connection (vlt-simulator on the local stream)")
-	expectDialect := fs.String("expect-dialect", "megatec", "with --self-test --test-connection: megatec or voltronic")
+	expectDialect := fs.String("expect-dialect", "megatec", "with --self-test --test-connection: "+dialectChoices())
 	expectEvent := fs.String("expect-event", "", "with --self-test --test-connection: wait for this Event (for example ON_BATTERY)")
 	dataDirFlag := fs.String("data-dir", "", "data folder (default: the portable data folder)")
 	demoFlag := fs.Bool("demo", false, "start in Demo mode (test builds only)")
@@ -101,6 +101,10 @@ func main() {
 			fmt.Fprintln(os.Stderr, "VoltioVolt:", err)
 			os.Exit(1)
 		}
+	}
+	if !validDialect(*expectDialect) {
+		fmt.Fprintf(os.Stderr, "VoltioVolt: --expect-dialect must be %s\n", dialectChoices())
+		os.Exit(2)
 	}
 	if *testConn && !*selfTest {
 		fmt.Fprintln(os.Stderr, "VoltioVolt: --test-connection needs --self-test")

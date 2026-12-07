@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 	"embed"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -59,7 +61,7 @@ func main() {
 	showVersion := fs.Bool("version", false, "print the version and exit")
 	selfTest := fs.Bool("self-test", false, "start with the simulator, run a short check and stop")
 	testConn := fs.Bool("test-connection", false, "with --self-test: use the test connection (vlt-simulator on the local stream)")
-	expectDialect := fs.String("expect-dialect", "megatec", "with --self-test --test-connection: megatec or voltronic")
+	expectDialect := fs.String("expect-dialect", "megatec", "with --self-test --test-connection: "+dialectChoices())
 	expectEvent := fs.String("expect-event", "", "with --self-test --test-connection: wait for this Event (for example ON_BATTERY)")
 	dataDirFlag := fs.String("data-dir", "", "data folder (default: the portable data folder)")
 	demoFlag := fs.Bool("demo", false, "start in Demo mode (test builds only)")
@@ -88,12 +90,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, "VoltioVolt: --demo, --demo-screen, --lang, --ui-mode and --demo-ready-file are only available in test builds")
 		os.Exit(2)
 	}
-	if opt.Lang != "" && opt.Lang != "en" && opt.Lang != "tr" {
-		fmt.Fprintln(os.Stderr, "VoltioVolt: --lang must be en or tr")
-		os.Exit(2)
-	}
-	if opt.Mode != "" && opt.Mode != "simple" && opt.Mode != "expert" {
-		fmt.Fprintln(os.Stderr, "VoltioVolt: --ui-mode must be simple or expert")
+	if err := checkDemoOpts(opt); err != nil {
+		fmt.Fprintln(os.Stderr, "VoltioVolt:", err)
 		os.Exit(2)
 	}
 	if opt.any() {
@@ -101,6 +99,10 @@ func main() {
 			fmt.Fprintln(os.Stderr, "VoltioVolt:", err)
 			os.Exit(1)
 		}
+	}
+	if !validDialect(*expectDialect) {
+		fmt.Fprintf(os.Stderr, "VoltioVolt: --expect-dialect must be %s\n", dialectChoices())
+		os.Exit(2)
 	}
 	if *testConn && !*selfTest {
 		fmt.Fprintln(os.Stderr, "VoltioVolt: --test-connection needs --self-test")
@@ -123,6 +125,22 @@ func main() {
 		fmt.Fprintln(os.Stderr, "VoltioVolt:", err)
 		os.Exit(1)
 	}
+}
+
+// checkDemoOpts checks the values of the test-build capture flags. An
+// error is a usage error (exit code 2).
+func checkDemoOpts(opt demoOpts) error {
+	if opt.Lang != "" && opt.Lang != "en" && opt.Lang != "tr" {
+		return errors.New("--lang must be en or tr")
+	}
+	if opt.Mode != "" && opt.Mode != "simple" && opt.Mode != "expert" {
+		return errors.New("--ui-mode must be simple or expert")
+	}
+	if opt.Screen != "" && !shotnav.ValidScreen(opt.Screen) {
+		return fmt.Errorf("--demo-screen %q is not known; use a screen (%s), simple, expert, help, wizard or wizard/<step> (%s)",
+			opt.Screen, strings.Join(shotnav.Routes, ", "), strings.Join(shotnav.WizardSteps, ", "))
+	}
+	return nil
 }
 
 type portableAutostart struct{}
@@ -240,12 +258,13 @@ func run(dir string, opt demoOpts) error {
 	})
 	m.SetEmitter(emitter{app})
 	m.SetOpenURL(app.Browser.OpenURL)
+	width, height := windowSize(opt)
 	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:      "main",
 		Title:     vltversion.WindowTitle(version),
 		Linux:     application.LinuxWindow{Icon: appicon.PNG(256)},
-		Width:     1100,
-		Height:    760,
+		Width:     width,
+		Height:    height,
 		MinWidth:  gui.MinWindowWidth,
 		MinHeight: gui.MinWindowHeight,
 		URL:       "/",
@@ -260,7 +279,6 @@ func run(dir string, opt demoOpts) error {
 	})
 	watchWindow(app, win)
 	if demoToolsEnabled && opt.any() {
-		win.SetSize(shotnav.Width, shotnav.Height)
 		win.RegisterHook(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
 			if js := demoNavJS(opt.Screen); js != "" {
 				win.ExecJS(js)
@@ -288,6 +306,23 @@ func watchWindow(app *application.App, win *application.WebviewWindow) {
 	win.OnWindowEvent(events.Common.WindowRestore, state(true))
 	win.OnWindowEvent(events.Common.WindowShow, state(true))
 }
+
+// windowSize is the first size of the main window. A test build with the
+// capture flags uses the capture size (VLT-IS-009). The size is given in
+// the window options: a call of SetSize before app.Run waits for the main
+// loop, which has not started yet, and the window never opens.
+func windowSize(opt demoOpts) (int, int) {
+	if demoToolsEnabled && opt.any() {
+		return shotnav.Width, shotnav.Height
+	}
+	return defaultWidth, defaultHeight
+}
+
+// Default size of the main window.
+const (
+	defaultWidth  = 1100
+	defaultHeight = 760
+)
 
 func showStillMonitoring(app *application.App, dir string) {
 	marker := filepath.Join(dir, ".tray-hint-shown")

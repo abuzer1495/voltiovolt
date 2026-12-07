@@ -59,3 +59,16 @@ func TestExactTexts(t *testing.T) {
 		t.Fatal(TextQuitConfirm)
 	}
 }
+
+func TestCheckDemoOpts(t *testing.T) {
+	for _, o := range []demoOpts{{}, {Demo: true}, {Screen: "device"}, {Screen: "wizard/pin", Lang: "tr", Mode: "expert"}} {
+		if err := checkDemoOpts(o); err != nil {
+			t.Errorf("%+v: %v", o, err)
+		}
+	}
+	for _, o := range []demoOpts{{Screen: "nosuch"}, {Screen: "wizard/nosuch"}, {Lang: "de"}, {Mode: "x"}} {
+		if err := checkDemoOpts(o); err == nil {
+			t.Errorf("%+v accepted", o)
+		}
+	}
+}

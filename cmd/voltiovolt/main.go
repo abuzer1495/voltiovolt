@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 	"embed"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -88,12 +90,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, "VoltioVolt: --demo, --demo-screen, --lang, --ui-mode and --demo-ready-file are only available in test builds")
 		os.Exit(2)
 	}
-	if opt.Lang != "" && opt.Lang != "en" && opt.Lang != "tr" {
-		fmt.Fprintln(os.Stderr, "VoltioVolt: --lang must be en or tr")
-		os.Exit(2)
-	}
-	if opt.Mode != "" && opt.Mode != "simple" && opt.Mode != "expert" {
-		fmt.Fprintln(os.Stderr, "VoltioVolt: --ui-mode must be simple or expert")
+	if err := checkDemoOpts(opt); err != nil {
+		fmt.Fprintln(os.Stderr, "VoltioVolt:", err)
 		os.Exit(2)
 	}
 	if opt.any() {
@@ -123,6 +121,22 @@ func main() {
 		fmt.Fprintln(os.Stderr, "VoltioVolt:", err)
 		os.Exit(1)
 	}
+}
+
+// checkDemoOpts checks the values of the test-build capture flags. An
+// error is a usage error (exit code 2).
+func checkDemoOpts(opt demoOpts) error {
+	if opt.Lang != "" && opt.Lang != "en" && opt.Lang != "tr" {
+		return errors.New("--lang must be en or tr")
+	}
+	if opt.Mode != "" && opt.Mode != "simple" && opt.Mode != "expert" {
+		return errors.New("--ui-mode must be simple or expert")
+	}
+	if opt.Screen != "" && !shotnav.ValidScreen(opt.Screen) {
+		return fmt.Errorf("--demo-screen %q is not known; use a screen (%s), simple, expert, help, wizard or wizard/<step> (%s)",
+			opt.Screen, strings.Join(shotnav.Routes, ", "), strings.Join(shotnav.WizardSteps, ", "))
+	}
+	return nil
 }
 
 type portableAutostart struct{}

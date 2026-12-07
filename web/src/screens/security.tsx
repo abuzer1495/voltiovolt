@@ -5,7 +5,7 @@ import { api, errorCode, type AuditRow, type SystemStatus } from '../api';
 import { Badge, errText } from '../components';
 import { DASH, time } from '../format';
 import { t } from '../i18n';
-import { app } from '../state';
+import { app, lock } from '../state';
 import { useStore } from '../store';
 import { vaultReasonSlug } from '../vaultreason';
 import { SetPin } from './pin';
@@ -136,7 +136,14 @@ export function Security() {
   const s = useStore(app);
   const elevated = !!s.auth?.elevated;
   const [st, setSt] = useState<SystemStatus | null>(null);
+  const [changed, setChanged] = useState(false);
   const load = () => api.systemStatus().then(setSt, () => undefined);
+  // After a PIN change the session ends (Lock): the header then shows the
+  // real lock state, and the user unlocks again with the new PIN.
+  const onChanged = () => {
+    setChanged(true);
+    void lock();
+  };
   useEffect(() => {
     void load();
   }, []);
@@ -144,8 +151,12 @@ export function Security() {
     <div class="screen">
       <h2>{t('nav.security')}</h2>
       <VaultView st={st} />
-      {elevated ? <SetPin change /> : (
-        <section class="card"><h3>{t('pin.change.title')}</h3><p class="note">{t('locked.need')}</p></section>
+      {elevated ? <SetPin change onDone={onChanged} /> : (
+        <section class="card">
+          <h3>{t('pin.change.title')}</h3>
+          {changed ? <p role="status" class="msg msg-ok">{t('pin.changed')}</p> : null}
+          <p class="note">{t('locked.need')}</p>
+        </section>
       )}
       <ResetVault elevated={elevated} onDone={() => void load()} />
       {elevated ? <AuditLog /> : (

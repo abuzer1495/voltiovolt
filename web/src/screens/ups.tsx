@@ -16,6 +16,29 @@ export const UNTIL_LOW_TEXT = 'TEST UNTIL LOW';
 
 type Msg = { kind: 'ok' | 'error'; text: string } | null;
 
+/** TEST_POLL_MS is the read interval of the capabilities while a test runs. */
+export const TEST_POLL_MS = 2000;
+
+/**
+ * testWatchMs is how long the screen reads the last test result after a
+ * test request: the test time and one minute more. vltd finds the end of
+ * a test at the next fast poll, so the result is there a few seconds
+ * after the test.
+ */
+export function testWatchMs(fn: string, minutes: number): number {
+  switch (fn) {
+    case 'test.10s':
+    case 'test.cancel':
+      return 90_000;
+    case 'test.minutes':
+      return (minutes * 60 + 90) * 1000;
+    case 'test.until_low':
+      return 4 * 3600 * 1000;
+    default:
+      return 0;
+  }
+}
+
 function resultText(r: UPSControlResult): string {
   if (r.no_send) return t('ups.r.nosend');
   return t(r.verified ? 'ups.r.verified' : 'ups.r.notverified', { bytes: r.bytes, sends: r.sends });
@@ -31,18 +54,39 @@ export function UPSControl() {
   const [lowText, setLowText] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
+  // After a test request: read the capabilities until the last test
+  // result changes, so the result shows a few seconds after the end of
+  // the test (not only at the next visit of the screen).
+  const [watch, setWatch] = useState<{ before: string; until: number } | null>(null);
   const load = () => api.upsCaps().then(setCaps, (e) => setMsg({ kind: 'error', text: errText(errorCode(e)) }));
   useEffect(() => {
     void load();
   }, []);
+  useEffect(() => {
+    if (!watch) return undefined;
+    const id = setInterval(() => {
+      if (Date.now() > watch.until) {
+        setWatch(null);
+        return;
+      }
+      api.upsCaps().then((c) => {
+        setCaps(c);
+        if ((c.last_test?.end ?? '') !== watch.before) setWatch(null);
+      }, () => undefined);
+    }, TEST_POLL_MS);
+    return () => clearInterval(id);
+  }, [watch]);
   const has = (f: string) => !!caps?.functions?.includes(f);
   const off = (f: string) => !elevated || !has(f) || busy;
   async function run(p: () => Promise<UPSControlResult>) {
     setBusy(true);
     setMsg(null);
     try {
+      const before = caps?.last_test?.end ?? '';
       const r = await p();
       setMsg({ kind: r.verified ? 'ok' : 'error', text: resultText(r) });
+      const ms = r.verified ? testWatchMs(r.function, n) : 0;
+      if (ms > 0) setWatch({ before, until: Date.now() + ms });
     } catch (e) {
       setMsg({ kind: 'error', text: errText(errorCode(e)) });
     } finally {

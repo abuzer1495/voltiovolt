@@ -14,6 +14,7 @@ import { LanguageSettings } from './general';
 import { History } from './history';
 import { ScaleChoice } from './scalechoice';
 import { batteryReason } from './battery';
+import { liveValues } from './dashboard';
 import { startWizard } from './wizard';
 
 export type Health = 'good' | 'attention' | 'problem';
@@ -121,7 +122,7 @@ export function Simple() {
   const s = useStore(app);
   const [panel, setPanel] = useState(false);
   const h = health(s.status, s.countdown);
-  const m = s.status?.measurements ?? {};
+  const m = liveValues(s.status);
   const charge = m['battery.charge'] ?? m['battery.charge_estimate'];
   const auto = s.status ? !!s.status.policy_active : !!s.policy?.active;
   return (

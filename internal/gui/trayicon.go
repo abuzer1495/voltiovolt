@@ -131,11 +131,39 @@ type TrayTexts struct {
 	Open     string `json:"open"`
 	Lock     string `json:"lock"`
 	Quit     string `json:"quit"`
+	// The native dialogs of the portable program (VLT-IS-008 TASK
+	// 03-00-00-001 step 5): the first close of the window, and the quit
+	// confirmation with the buttons Quit and Cancel.
+	StillMonitoring string `json:"still_monitoring,omitempty"`
+	QuitConfirm     string `json:"quit_confirm,omitempty"`
+	Cancel          string `json:"cancel,omitempty"`
 }
 
 // DefaultTrayTexts are the English texts (the same as web/i18n/en.json).
 var DefaultTrayTexts = TrayTexts{Mains: "VLT: mains power", Battery: "VLT: on battery", Critical: "VLT: CRITICAL",
-	Offline: "VLT: no connection", Runtime: "runtime {minutes} min", Open: "Open", Lock: "Lock", Quit: "Quit"}
+	Offline: "VLT: no connection", Runtime: "runtime {minutes} min", Open: "Open", Lock: "Lock", Quit: "Quit",
+	StillMonitoring: "VoltioVolt continues to monitor the UPS in the tray.",
+	QuitConfirm:     "If you quit, VoltioVolt stops the monitoring and the automatic shutdown.",
+	Cancel:          "Cancel"}
+
+// WithDefaults returns tx with each empty text replaced by the English
+// default text.
+func (tx TrayTexts) WithDefaults() TrayTexts {
+	d := DefaultTrayTexts
+	for _, f := range []struct {
+		v   *string
+		def string
+	}{
+		{&tx.Mains, d.Mains}, {&tx.Battery, d.Battery}, {&tx.Critical, d.Critical}, {&tx.Offline, d.Offline},
+		{&tx.Runtime, d.Runtime}, {&tx.Open, d.Open}, {&tx.Lock, d.Lock}, {&tx.Quit, d.Quit},
+		{&tx.StillMonitoring, d.StillMonitoring}, {&tx.QuitConfirm, d.QuitConfirm}, {&tx.Cancel, d.Cancel},
+	} {
+		if *f.v == "" {
+			*f.v = f.def
+		}
+	}
+	return tx
+}
 
 // TooltipWithVersion is the tray tooltip with the version on a second
 // line, "VoltioVolt <version>" (VLT-IS-012 TASK 03-00-00-006 step 2).

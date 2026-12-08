@@ -14,7 +14,9 @@ import { LanguageSettings } from './general';
 import { History } from './history';
 import { ScaleChoice } from './scalechoice';
 import { batteryReason } from './battery';
+import { liveValues } from './dashboard';
 import { startWizard } from './wizard';
+import { eventTypeText } from './dashboard';
 
 export type Health = 'good' | 'attention' | 'problem';
 
@@ -76,8 +78,7 @@ const HEALTH_KIND: Record<Health, string> = { good: 'ok', attention: 'warn', pro
 
 /** plainEvent is one Event in plain language, for example "Power failure". */
 export function plainEvent(e: VltEvent): string {
-  const key = 'plain.' + e.type;
-  const title = t(key) === key ? e.type : t(key);
+  const title = eventTypeText(e.type);
   return e.data?.active === false ? t('plain.ended', { title }) : title;
 }
 
@@ -121,7 +122,7 @@ export function Simple() {
   const s = useStore(app);
   const [panel, setPanel] = useState(false);
   const h = health(s.status, s.countdown);
-  const m = s.status?.measurements ?? {};
+  const m = liveValues(s.status);
   const charge = m['battery.charge'] ?? m['battery.charge_estimate'];
   const auto = s.status ? !!s.status.policy_active : !!s.policy?.active;
   return (

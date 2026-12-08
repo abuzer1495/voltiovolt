@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -216,5 +217,37 @@ func TestSecretServiceLive(t *testing.T) {
 	got, mode, err := p.Load(ctx)
 	if err != nil || mode != KeyModeSecretService || !bytes.Equal(got, dek) {
 		t.Fatalf("live load: mode=%q err=%v", mode, err)
+	}
+}
+
+// TestPortableVaultForeignDEK: a data folder that VoltioVolt.exe made
+// (DPAPI vault.dek) and that the Linux program opens. The Vault is
+// locked with a clear reason, and the Windows file is not changed.
+func TestPortableVaultForeignDEK(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	st := newStore(t, dir)
+	blob := append(append([]byte(nil), dpapiProvider...), bytes.Repeat([]byte{7}, 158)...)
+	path := filepath.Join(dir, PortableDEKFile)
+	if err := os.WriteFile(path, blob, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p := &PortableProvider{DataDir: dir, InstallID: testID(), ss: &memorySS{}}
+	if _, _, err := p.Load(ctx); !errors.Is(err, ErrForeignDEK) {
+		t.Fatalf("load: %v", err)
+	}
+	v := Open(ctx, st, p, nil, quietLog(nil))
+	if s := v.Status(); s.State != StateLocked || s.Reason != ReasonForeignDEK {
+		t.Fatalf("open: %+v", s)
+	}
+	if b, err := os.ReadFile(path); err != nil || !bytes.Equal(b, blob) {
+		t.Fatalf("the Windows DEK file was changed: %v", err)
+	}
+	// A broken file that is not a DPAPI blob keeps the old error.
+	if err := os.WriteFile(path, []byte("short"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := p.Load(ctx); err == nil || errors.Is(err, ErrForeignDEK) {
+		t.Fatalf("short file: %v", err)
 	}
 }

@@ -22,7 +22,11 @@ export function ConnState({ conn, service = false, status }: { conn: ConnInfo; s
       const dev = status?.device;
       const transport = dev?.config?.transport;
       const port = dev?.profile?.port || dev?.config?.serial_port || '';
-      if (transport === 'demo') {
+      if (status?.ups?.comm_lost) {
+        // GUI row 12: COMM_LOST is a lost UPS link, also for the test and demo transports.
+        state = 'disconnected';
+        text = t('conn.ups.lost');
+      } else if (transport === 'demo') {
         text = t('conn.ups.demo');
       } else if (transport === 'test') {
         text = t('conn.ups.test');

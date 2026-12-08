@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"image/png"
+	"strings"
 	"testing"
 
 	"github.com/abuzer1495/voltiovolt/internal/ipc/wire"
@@ -168,5 +169,18 @@ func TestTooltipWithVersion(t *testing.T) {
 	r := 999
 	if got := TooltipWithVersion(TrayState{State: TrayBattery, Runtime: &r}, DefaultTrayTexts, "0.0.0-test+77d1134"); len(got) > 127 {
 		t.Fatalf("tooltip too long: %d", len(got))
+	}
+}
+
+// TestTrayTextsWithDefaults: texts that the front end did not send keep
+// the English defaults; the dialog texts of the current language are
+// kept (GUI row 24).
+func TestTrayTextsWithDefaults(t *testing.T) {
+	if (TrayTexts{}).WithDefaults() != DefaultTrayTexts {
+		t.Fatal("empty texts")
+	}
+	tr := TrayTexts{Quit: "Çık", Cancel: "Vazgeç", QuitConfirm: "Çıkarsanız VoltioVolt izlemeyi ve otomatik kapatmayı durdurur."}.WithDefaults()
+	if tr.Quit != "Çık" || tr.Cancel != "Vazgeç" || !strings.HasPrefix(tr.QuitConfirm, "Çıkarsanız") || tr.Open != "Open" || tr.StillMonitoring != DefaultTrayTexts.StillMonitoring {
+		t.Fatalf("%+v", tr)
 	}
 }

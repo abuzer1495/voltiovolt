@@ -105,9 +105,14 @@ describe('General Set PIN and Remove PIN', () => {
       await new Promise((r) => setTimeout(r, 0));
     });
     expect(fake.calls.some((c) => c.method === 'RemovePIN' && c.args[0] === '7a3k9z')).toBe(true);
-    // After a successful remove, refreshAuth shows Set PIN again.
+    // After a successful remove, refreshAuth shows Set PIN again, and the
+    // Remove PIN section shows only the success message.
     expect(root.textContent).toContain(t('pin.set.title'));
-    expect(root.textContent).not.toContain(t('pin.remove.title'));
+    expect(root.querySelector('#rm-pin')).toBeNull();
+    expect(root.querySelector('[role=status].msg-ok')?.textContent).toBe(t('pin.remove.done'));
+    // No PIN: no lock state in the header.
+    expect(app.get().auth?.pin_set).toBe(false);
+    expect(app.get().auth?.elevated).toBe(true);
   });
 
   it('hides Set PIN and Remove PIN when the mode is not portable', async () => {
@@ -150,6 +155,29 @@ describe('Remove PIN on the Security screen', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     expect(fake.calls.some((c) => c.method === 'RemovePIN' && c.args[0] === '7a3k9z')).toBe(true);
     expect(pinSet).toBe(false);
+    // The success message stays visible after auth.pin_set becomes false.
+    expect(root.querySelector('[role=status].msg-ok')?.textContent).toBe(t('pin.remove.done'));
+    expect(root.querySelector('#rm-pin')).toBeNull();
+    expect(app.get().auth?.pin_set).toBe(false);
+  });
+
+  it('the header lock state changes at once, before auth.status answers', async () => {
+    app.set({ auth: { pin_set: true, elevated: true } as never });
+    fake.handlers.About = () => ({ version: '1', vltd_version: '1', protocol: 1, gui_protocol: 1, license: 'AGPL', source: 'x', mode: 'portable' });
+    // auth.status does not answer in this test.
+    fake.handlers.AuthStatus = () => new Promise(() => undefined);
+    fake.handlers.RemovePIN = () => undefined;
+    await show(<Security />);
+    const input = root.querySelector('#rm-pin') as HTMLInputElement;
+    const btn = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === t('pin.remove.button')) as HTMLButtonElement;
+    await act(async () => {
+      input.value = '7a3k9z';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      btn.click();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(app.get().auth?.pin_set).toBe(false);
+    expect(root.textContent).toContain(t('pin.remove.done'));
   });
 
   it('hides Remove PIN when the mode is not portable', async () => {

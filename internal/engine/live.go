@@ -282,6 +282,7 @@ func (l *live) run(ctx context.Context) {
 			n++
 			l.tick(ctx)
 			cd := l.pol.Countdown()
+			l.clearDryRunMessage(cd, l.pol.Active())
 			if cd.Active {
 				_ = l.hub.Publish(wire.PushCountdown, cd)
 			}
@@ -291,6 +292,23 @@ func (l *live) run(ctx context.Context) {
 			}
 		}
 	}()
+}
+
+// clearDryRunMessage removes the dry-run shutdown text of the test
+// connection and of Demo mode when the shutdown request it reports is
+// over: the mains power returned, the policy was deactivated, or a new
+// countdown runs (a cancel also ends in one of these states). Before,
+// the text stayed until the program stopped and covered a new countdown.
+func (l *live) clearDryRunMessage(cd policy.Countdown, policyActive bool) {
+	if cd.Requested && policyActive {
+		return
+	}
+	if l.tmode != nil && l.tmode.Message() != "" {
+		l.tmode.SetMessage("")
+	}
+	if l.demo != nil && l.demo.ShutdownMessage() != "" {
+		l.demo.SetShutdownMessage("")
+	}
 }
 
 func (l *live) stop() {

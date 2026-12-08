@@ -75,3 +75,20 @@ func TestVaultWithDPAPI(t *testing.T) {
 		t.Fatalf("missing vault.dek: %+v", v3.Status())
 	}
 }
+
+// TestDPAPIForeignDEK: a raw 32-byte vault.dek that the Linux program
+// made is not a DPAPI blob. Load reports ErrForeignDEK.
+func TestDPAPIForeignDEK(t *testing.T) {
+	dir := t.TempDir()
+	p := NewHostProvider(dir, []byte("install-id")).(*DPAPIProvider)
+	raw := make([]byte, DEKSize)
+	if _, err := rand.Read(raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p.Path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := p.Load(context.Background()); !errors.Is(err, ErrForeignDEK) {
+		t.Fatalf("load: %v", err)
+	}
+}

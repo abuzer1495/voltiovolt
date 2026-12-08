@@ -107,7 +107,8 @@ export function General() {
   );
 }
 
-function RemovePin() {
+/** RemovePin removes the PIN after the current PIN (General and Security screens, portable mode). */
+export function RemovePin() {
   const [pin, setPin] = useState('');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);

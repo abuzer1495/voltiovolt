@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Security screen (TASK 03-00-00-003 step 5, TASK 03-00-00-007 step 1).
 import { useEffect, useState } from 'preact/hooks';
-import { api, errorCode, type AuditRow, type SystemStatus } from '../api';
+import { api, errorCode, type AboutInfo, type AuditRow, type SystemStatus } from '../api';
 import { Badge, errText } from '../components';
 import { DASH, time } from '../format';
 import { has, t } from '../i18n';
 import { app, lock } from '../state';
 import { useStore } from '../store';
 import { vaultReasonSlug } from '../vaultreason';
+import { RemovePin } from './general';
 import { SetPin } from './pin';
 
 export const RESET_TEXT = 'RESET VAULT';
@@ -148,6 +149,7 @@ export function Security() {
   const s = useStore(app);
   const elevated = !!s.auth?.elevated;
   const [st, setSt] = useState<SystemStatus | null>(null);
+  const [about, setAbout] = useState<AboutInfo | null>(null);
   const [changed, setChanged] = useState(false);
   const load = () => api.systemStatus().then(setSt, () => undefined);
   // After a PIN change the session ends (Lock): the header then shows the
@@ -158,6 +160,7 @@ export function Security() {
   };
   useEffect(() => {
     void load();
+    void api.about().then(setAbout, () => undefined);
   }, []);
   return (
     <div class="screen">
@@ -170,6 +173,13 @@ export function Security() {
           <p class="note">{t('locked.need')}</p>
         </section>
       )}
+      {about?.mode === 'portable' && s.auth?.pin_set ? (
+        // The same Remove PIN as on the General screen (VLT-IS-008): it
+        // needs the current PIN, also when the session is locked.
+        <section class="card" aria-labelledby="pin-title">
+          <RemovePin />
+        </section>
+      ) : null}
       <ResetVault elevated={elevated} onDone={() => void load()} />
       {elevated ? <AuditLog /> : (
         <section class="card"><h3>{t('audit.title')}</h3><p class="note">{t('locked.need')}</p></section>

@@ -62,25 +62,51 @@ const ROWS: { key: string; name: string; digits: number; note?: string }[] = [
   { key: 'dash.temperature', name: 'ups.temperature', digits: 1 },
 ];
 
+/**
+ * liveValues returns the measurements of a status push. While the
+ * communication with the UPS is lost, the last values are not current:
+ * none are returned (GUI row 12).
+ */
+export function liveValues(s: StatusPush | null): StatusPush['measurements'] {
+  if (!s || modeOf(s) === 'comm_lost') return {};
+  return s.measurements ?? {};
+}
+
 export function Values({ s }: { s: StatusPush | null }) {
-  const m = s?.measurements ?? {};
+  const m = liveValues(s);
   return (
-    <dl class="values">
-      {ROWS.map((r) => (
-        <div class="value">
-          <dt>{t(r.key)}</dt>
-          <dd>
-            {value(m[r.name], r.digits, r.name === 'battery.runtime' ? t('unit.min') : undefined)}
-            {r.note && m[r.name] ? <span class="small"> ({t(r.note)})</span> : null}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      {s && modeOf(s) === 'comm_lost' ? (
+        <p class="small stale" role="note">
+          {t('dash.stale')}
+        </p>
+      ) : null}
+      <dl class="values">
+        {ROWS.map((r) => (
+          <div class="value">
+            <dt>{t(r.key)}</dt>
+            <dd>
+              {value(m[r.name], r.digits, r.name === 'battery.runtime' ? t('unit.min') : undefined)}
+              {r.note && m[r.name] ? <span class="small"> ({t(r.note)})</span> : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 
 export function sevIcon(sev: string): string {
   return sev === 'CRITICAL' ? '⛔' : sev === 'WARNING' ? '⚠' : 'ℹ';
+}
+
+/** eventTypeText is the plain-language name of an Event type (plain.*
+ * keys), for example "Power failure: on battery" for ON_BATTERY. An
+ * unknown type shows the code. */
+export function eventTypeText(type: string): string {
+  const key = 'plain.' + type;
+  const s = t(key);
+  return s === key ? type : s;
 }
 
 export function EventRow({ e }: { e: VltEvent }) {
@@ -91,7 +117,7 @@ export function EventRow({ e }: { e: VltEvent }) {
       <td>
         <span aria-hidden="true">{sevIcon(e.severity)}</span> {t('sev.' + e.severity)}
       </td>
-      <td>{e.type}{e.demo || e.data?.demo ? ' (' + t('event.demo') + ')' : ''}</td>
+      <td title={e.type}>{eventTypeText(e.type)}{e.demo || e.data?.demo ? ' (' + t('event.demo') + ')' : ''}</td>
       <td>{active === true ? t('event.active') : active === false ? t('event.cleared') : DASH}</td>
     </tr>
   );

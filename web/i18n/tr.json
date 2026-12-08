@@ -609,6 +609,7 @@
   "wizard.title": "Kurulum sihirbazı",
   "wizard.values.confirm": "Değerler doğru",
   "wizard.values.intro": "UPS'ten gelen canlı değerlerin doğru olduğunu kontrol edin.",
+  "wizard.values.loading": "VLT, UPS'ten ilk değerleri okuyor …",
   "wizard.values.wait": "VLT henüz UPS ile bağlantı kurmadı. Bekleyebilir veya bu adımı Atlayabilirsiniz.",
   "mode.ui.title": "Arayüz modu",
   "mode.ui.simple": "Basit",

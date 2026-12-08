@@ -609,6 +609,7 @@
   "wizard.title": "Setup wizard",
   "wizard.values.confirm": "The values are correct",
   "wizard.values.intro": "Check that the live values from the UPS are correct.",
+  "wizard.values.loading": "VLT reads the first values from the UPS …",
   "wizard.values.wait": "VLT has no connection to the UPS yet. You can wait, or Skip this step.",
   "mode.ui.title": "Interface mode",
   "mode.ui.simple": "Simple",

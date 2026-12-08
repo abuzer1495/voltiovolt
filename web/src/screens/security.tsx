@@ -4,8 +4,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, errorCode, type AboutInfo, type AuditRow, type SystemStatus } from '../api';
 import { Badge, errText } from '../components';
 import { DASH, time } from '../format';
-import { t } from '../i18n';
-import { app } from '../state';
+import { has, t } from '../i18n';
+import { app, lock } from '../state';
 import { useStore } from '../store';
 import { vaultReasonSlug } from '../vaultreason';
 import { RemovePin } from './general';
@@ -120,10 +120,10 @@ export function AuditLog() {
             <tr>
               <td>{r.seq}</td>
               <td>{time(r.ts)}</td>
-              <td>{r.actor}</td>
-              <td>{r.action}</td>
+              <td>{auditText('actor', r.actor)}</td>
+              <td>{auditText('action', r.action)}</td>
               <td>{r.target || DASH}</td>
-              <td>{r.result}</td>
+              <td>{auditText('result', r.result)}</td>
             </tr>
           ))}
         </tbody>
@@ -133,12 +133,31 @@ export function AuditLog() {
   );
 }
 
+/**
+ * auditText returns the translated text of an audit actor, action or
+ * result code. An unknown code (for example from a newer vltd) shows
+ * as the raw code.
+ */
+export function auditText(kind: 'actor' | 'action' | 'result', code: string): string {
+  const slug = code.replace(/[^A-Za-z0-9_]+/g, '_');
+  if (kind === 'actor') return has('audit.actor.' + slug) ? t('audit.actor.' + slug) : code;
+  if (kind === 'action') return has('audit.a.' + slug) ? t('audit.a.' + slug) : code;
+  return has('audit.r.' + slug) ? t('audit.r.' + slug) : code;
+}
+
 export function Security() {
   const s = useStore(app);
   const elevated = !!s.auth?.elevated;
   const [st, setSt] = useState<SystemStatus | null>(null);
   const [about, setAbout] = useState<AboutInfo | null>(null);
+  const [changed, setChanged] = useState(false);
   const load = () => api.systemStatus().then(setSt, () => undefined);
+  // After a PIN change the session ends (Lock): the header then shows the
+  // real lock state, and the user unlocks again with the new PIN.
+  const onChanged = () => {
+    setChanged(true);
+    void lock();
+  };
   useEffect(() => {
     void load();
     void api.about().then(setAbout, () => undefined);
@@ -147,8 +166,12 @@ export function Security() {
     <div class="screen">
       <h2>{t('nav.security')}</h2>
       <VaultView st={st} />
-      {elevated ? <SetPin change /> : (
-        <section class="card"><h3>{t('pin.change.title')}</h3><p class="note">{t('locked.need')}</p></section>
+      {elevated ? <SetPin change onDone={onChanged} /> : (
+        <section class="card">
+          <h3>{t('pin.change.title')}</h3>
+          {changed ? <p role="status" class="msg msg-ok">{t('pin.changed')}</p> : null}
+          <p class="note">{t('locked.need')}</p>
+        </section>
       )}
       {about?.mode === 'portable' && s.auth?.pin_set ? (
         // The same Remove PIN as on the General screen (VLT-IS-008): it

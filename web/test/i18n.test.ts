@@ -87,3 +87,40 @@ describe('error codes', () => {
     for (const c of codes) expect('err.' + c in EN && 'err.' + c in TR, c).toBe(true);
   });
 });
+
+describe('audit log text', () => {
+  it('translates the actor, the action and the result and keeps unknown codes', async () => {
+    const { setLang } = await import('../src/i18n');
+    const { auditText } = await import('../src/screens/security');
+    setLang('en');
+    expect(auditText('actor', 'gui')).toBe('GUI');
+    expect(auditText('action', 'settings_set')).toBe('Setting changed');
+    expect(auditText('result', 'not verified')).toBe('Not confirmed');
+    expect(auditText('result', 'TEST_PASSED')).toBe('Test passed');
+    expect(auditText('action', 'new_future_action')).toBe('new_future_action');
+    setLang('tr');
+    expect(auditText('actor', 'system')).toBe('Sistem');
+    expect(auditText('action', 'pin_set')).toBe('PIN ayarlandı');
+    expect(auditText('result', 'failure')).toBe('Başarısız');
+    setLang('en');
+  });
+  it('has a text for each action and result that vltd writes to the audit log', () => {
+    // Snake case codes in the audit calls of the Go code. Some are keys or reasons of
+    // the details map, not actions or results.
+    const details = new Set(['block_until', 'failures_in_window', 'new_dek', 'no_send', 'wanted_on', 'window_seconds', 'confirmation text', 'not elevated', 'token format', 'vault locked']);
+    const root = join(__dirname, '..', '..', 'internal');
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.go') && !f.endsWith('_test.go'));
+    const codes = new Set<string>();
+    for (const f of files)
+      for (const line of readFileSync(join(root, f), 'utf8').split('\n'))
+        if (/\b[rR]ecord\((ctx|context)/.test(line)) for (const m of line.matchAll(/"([a-z]+_[a-z_]+|[a-z]+ [a-z]+)"/g)) codes.add(m[1]);
+    const missing: string[] = [];
+    for (const c of codes) {
+      if (details.has(c)) continue;
+      const slug = c.replace(/[^A-Za-z0-9_]+/g, '_');
+      if (!(('audit.a.' + slug) in EN || ('audit.r.' + slug) in EN || ('audit.actor.' + slug) in EN)) missing.push(c);
+    }
+    expect(codes.size).toBeGreaterThan(30);
+    expect(missing).toEqual([]);
+  });
+});

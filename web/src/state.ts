@@ -126,12 +126,15 @@ export async function lock(): Promise<void> {
 function onConnected(): void {
   void loadMode();
   void loadScale();
+  // A stored ui.language is used also without a PIN, as ui.mode is: for
+  // example the language of a test build with --lang (VLT-IS-009). A
+  // failed read keeps the OS language.
+  loadLanguage();
   void api.authStatus().then((a) => {
     app.set({ auth: a });
     if (a.pin_set) {
       refreshEvents();
       refreshPolicy();
-      loadLanguage();
     }
   }, () => undefined);
 }

@@ -33,13 +33,14 @@ describe('Event type text', () => {
     for (const ty of TYPES) expect((en as Record<string, string>)['plain.' + ty], ty).toBeTruthy();
   });
 
-  it('shows plain text in the table, with the code as the title', async () => {
+  it('shows plain text in the table, with no raw code in a tooltip', async () => {
     setLang('tr');
     await act(async () => render(<EventTable list={[ev('ON_BATTERY', true), ev('ONLINE')]} caption="x" />, root));
     const cells = [...root.querySelectorAll('tbody td:nth-child(3)')];
     expect(cells.map((c) => c.textContent)).toEqual(['Elektrik kesintisi: aküde', 'Şebeke geri geldi']);
-    expect(cells[0].getAttribute('title')).toBe('ON_BATTERY');
+    expect(cells[0].getAttribute('title')).toBeNull();
     expect(root.textContent).not.toContain('ON_BATTERY');
+    expect(root.innerHTML).not.toContain('ON_BATTERY');
   });
 
   it('shows the code of an unknown type', () => {

@@ -5,9 +5,10 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import en from '../i18n/en.json';
+import tr from '../i18n/tr.json';
 import type { VltEvent } from '../src/api';
 import { setLang } from '../src/i18n';
-import { EventTable, eventTypeText } from '../src/screens/dashboard';
+import { EventTable, eventTypeText, eventTypeTip } from '../src/screens/dashboard';
 
 let root: HTMLElement;
 beforeEach(() => {
@@ -33,14 +34,27 @@ describe('Event type text', () => {
     for (const ty of TYPES) expect((en as Record<string, string>)['plain.' + ty], ty).toBeTruthy();
   });
 
-  it('shows plain text in the table, with no raw code in a tooltip', async () => {
+  it('shows plain text in the table, with a plain description and no raw code in the tooltip', async () => {
     setLang('tr');
     await act(async () => render(<EventTable list={[ev('ON_BATTERY', true), ev('ONLINE')]} caption="x" />, root));
     const cells = [...root.querySelectorAll('tbody td:nth-child(3)')];
     expect(cells.map((c) => c.textContent)).toEqual(['Elektrik kesintisi: aküde', 'Şebeke geri geldi']);
-    expect(cells[0].getAttribute('title')).toBeNull();
+    expect(cells[0].getAttribute('title')).toBe(tr['event.type.d.ON_BATTERY']);
+    expect(cells[1].getAttribute('title')).toBe(tr['event.type.d.ONLINE']);
+    expect(root.querySelector('thead th:nth-child(3)')?.getAttribute('title')).toBe(tr['event.type.tip']);
     expect(root.textContent).not.toContain('ON_BATTERY');
     expect(root.innerHTML).not.toContain('ON_BATTERY');
+  });
+
+  it('has a description in en and tr for each Event type, without the code', () => {
+    for (const ty of TYPES) {
+      const e = (en as Record<string, string>)['event.type.d.' + ty];
+      const r = (tr as Record<string, string>)['event.type.d.' + ty];
+      expect(e, ty).toBeTruthy();
+      expect(r, ty).toBeTruthy();
+      expect(e + r).not.toMatch(/[A-Z]{3,}_[A-Z_]+/);
+    }
+    expect(eventTypeTip('NEW_TYPE')).toBeUndefined();
   });
 
   it('shows the code of an unknown type', () => {

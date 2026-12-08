@@ -234,7 +234,7 @@
   "help.telegram.pair": "Telegram'da botunuzu açın, \"/start\" ve 6 basamaklı kodu gönderin.",
   "help.telegram.pair.more": "Sohbet listede görünür. Denemek için /durum gönderin.",
   "help.telegram.token": "Telegram'da @BotFather'dan bir belirteç alın ve buraya yapıştırın.",
-  "help.telegram.token.example": "123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ",
+  "help.telegram.token.example": "örn. 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ",
   "help.telegram.token.more": "Adımlar: (1) Telegram'da @BotFather'ı açın. (2) /newbot gönderin. (3) \"bot\" ile biten bir ad ve kullanıcı adı verin. (4) BotFather belirteci gönderir. Onu buraya kopyalayın. Örnek biçim: 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ (sahte).",
   "hist.battery": "Akü gerilimi ve doluluğu",
   "hist.frequency": "Frekans",

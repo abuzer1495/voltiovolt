@@ -50,6 +50,9 @@ var assets embed.FS
 var version = "0.0.0-dev"
 
 // Exact English texts of VLT-IS-008 TASK 03-00-00-001 steps 5.1 and 5.2.
+// The dialogs show the text of the current language (tray.stillMonitoring
+// and tray.quitConfirm, sent by the front end with the tray texts); these
+// English texts are the defaults before the front end has started.
 const (
 	TextStillMonitoring = "VoltioVolt continues to monitor the UPS in the tray."
 	TextQuitConfirm     = "If you quit, VoltioVolt stops the monitoring and the automatic shutdown."
@@ -274,7 +277,7 @@ func run(dir string, opt demoOpts) error {
 		win.Hide()
 		e.Cancel()
 		hinted.Do(func() {
-			showStillMonitoring(app, dir)
+			showStillMonitoring(app, dir, m.TrayTexts())
 		})
 	})
 	watchWindow(app, win)
@@ -287,8 +290,8 @@ func run(dir string, opt demoOpts) error {
 		})
 	}
 	m.SetMinSizeFunc(func(w, h int) { win.SetMinSize(w, h) })
-	setupNative(app, win, m, func() { confirmAndQuit(app, stopAll) })
-	setupTray(app, win, m, api, func() { confirmAndQuit(app, stopAll) })
+	setupNative(app, win, m, func() { confirmAndQuit(app, m.TrayTexts(), stopAll) })
+	setupTray(app, win, m, api, func() { confirmAndQuit(app, m.TrayTexts(), stopAll) })
 	go m.Run(ctx)
 	return app.Run()
 }
@@ -324,22 +327,32 @@ const (
 	defaultHeight = 760
 )
 
-func showStillMonitoring(app *application.App, dir string) {
+// quitDialogTexts are the texts of the native dialogs in the current
+// language, with the English texts of VLT-IS-008 as the defaults.
+type quitDialogTexts struct{ StillMonitoring, QuitConfirm, Quit, Cancel string }
+
+func dialogTexts(tx gui.TrayTexts) quitDialogTexts {
+	tx = tx.WithDefaults()
+	return quitDialogTexts{StillMonitoring: tx.StillMonitoring, QuitConfirm: tx.QuitConfirm, Quit: tx.Quit, Cancel: tx.Cancel}
+}
+
+func showStillMonitoring(app *application.App, dir string, tx gui.TrayTexts) {
 	marker := filepath.Join(dir, ".tray-hint-shown")
 	if _, err := os.Stat(marker); err == nil {
 		return
 	}
 	_ = os.WriteFile(marker, []byte("1\n"), 0o600)
-	app.Dialog.Info().SetTitle("VoltioVolt").SetMessage(TextStillMonitoring).Show()
+	app.Dialog.Info().SetTitle("VoltioVolt").SetMessage(dialogTexts(tx).StillMonitoring).Show()
 }
 
-func confirmAndQuit(app *application.App, stop func()) {
+func confirmAndQuit(app *application.App, tx gui.TrayTexts, stop func()) {
+	q := dialogTexts(tx)
 	ok := false
 	d := app.Dialog.Question()
 	d.SetTitle("VoltioVolt")
-	d.SetMessage(TextQuitConfirm)
-	yes := d.AddButton("Quit")
-	no := d.AddButton("Cancel")
+	d.SetMessage(q.QuitConfirm)
+	yes := d.AddButton(q.Quit)
+	no := d.AddButton(q.Cancel)
 	yes.OnClick(func() { ok = true })
 	d.SetDefaultButton(no)
 	d.SetCancelButton(no)

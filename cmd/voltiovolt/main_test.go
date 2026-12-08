@@ -88,3 +88,17 @@ func TestCheckDemoOpts(t *testing.T) {
 		}
 	}
 }
+
+// TestDialogTexts: the native dialogs use the texts of the current
+// language; before the front end sends them, the exact English texts.
+func TestDialogTexts(t *testing.T) {
+	en := dialogTexts(gui.TrayTexts{})
+	if en.StillMonitoring != TextStillMonitoring || en.QuitConfirm != TextQuitConfirm || en.Quit != "Quit" || en.Cancel != "Cancel" {
+		t.Fatalf("en %+v", en)
+	}
+	tr := dialogTexts(gui.TrayTexts{Quit: "Çık", Cancel: "Vazgeç", StillMonitoring: "VoltioVolt, UPS izlemeye tepside devam eder.",
+		QuitConfirm: "Çıkarsanız VoltioVolt izlemeyi ve otomatik kapatmayı durdurur."})
+	if tr.Quit != "Çık" || tr.Cancel != "Vazgeç" || tr.StillMonitoring != "VoltioVolt, UPS izlemeye tepside devam eder." || !strings.HasPrefix(tr.QuitConfirm, "Çıkarsanız") {
+		t.Fatalf("tr %+v", tr)
+	}
+}

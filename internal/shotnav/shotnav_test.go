@@ -68,3 +68,47 @@ func TestPrepareDirAndApplySettings(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestValidScreen(t *testing.T) {
+	for _, s := range []string{"", "dashboard", "#device", "history", "simple", "expert", "help", "wizard", "wizard/pin", "wizard/summary"} {
+		if !ValidScreen(s) {
+			t.Errorf("%q is not valid", s)
+		}
+	}
+	for _, s := range []string{"nosuch", "wizard/nosuch", "Device", "device/x", "wizard/"} {
+		if ValidScreen(s) {
+			t.Errorf("%q is valid", s)
+		}
+	}
+}
+
+// TestScreenListsMatchFrontEnd keeps Routes, WizardSteps and the CI
+// screen list in step with the front end.
+func TestScreenListsMatchFrontEnd(t *testing.T) {
+	read := func(p string) string {
+		b, err := os.ReadFile(filepath.Join("..", "..", p))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	app := read("web/src/app.tsx")
+	for _, r := range Routes {
+		if !strings.Contains(app, "{ id: '"+r+"'") {
+			t.Errorf("route %q is not in app.tsx", r)
+		}
+	}
+	if n := strings.Count(app, "label: 'nav."); n != len(Routes) {
+		t.Errorf("app.tsx has %d routes, Routes has %d", n, len(Routes))
+	}
+	wiz := read("web/src/screens/wizard.tsx")
+	want := "export const STEPS = ['" + strings.Join(WizardSteps, "', '") + "'] as const;"
+	if !strings.Contains(wiz, want) {
+		t.Errorf("wizard.tsx STEPS differ from %v", WizardSteps)
+	}
+	for _, l := range strings.Fields(read("scripts/screenshot-screens.txt")) {
+		if !ValidScreen(l) {
+			t.Errorf("scripts/screenshot-screens.txt: %q is not valid", l)
+		}
+	}
+}

@@ -168,6 +168,9 @@ function sendTrayTexts(): void {
       open: t('tray.open'),
       lock: t('tray.lock'),
       quit: t('tray.quit'),
+      still_monitoring: t('tray.stillMonitoring'),
+      quit_confirm: t('tray.quitConfirm'),
+      cancel: t('common.cancel'),
     })
     .catch(() => undefined);
 }

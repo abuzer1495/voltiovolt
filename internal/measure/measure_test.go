@@ -284,3 +284,55 @@ func TestRunJobHourly(t *testing.T) {
 		t.Fatalf("1h rows %d", n)
 	}
 }
+
+// TestQueryTestOrigin is the regression test of GUI row 13: with the test
+// connection, the History ranges 24 hours, 7 days, 30 days and 1 year
+// (steps 1m and 1h) showed "No data in this range". The values of the
+// current origin are summarised at query time, and they never go into
+// the real summary tables.
+func TestQueryTestOrigin(t *testing.T) {
+	ctx := context.Background()
+	db := openDB(t)
+	base := time.Date(2026, 12, 7, 19, 0, 0, 0, time.UTC)
+	put := func(ts time.Time, v float64, origin string) {
+		t.Helper()
+		p := Point{Name: InputVoltage, Unit: Units[InputVoltage], Value: v, Source: "Q1", Origin: origin}
+		if err := (&Writer{DB: db}).WriteCycle(ctx, []Sample{{Time: ts, Points: []Point{p}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(base.Add(2*time.Second), 230, "test")
+	put(base.Add(30*time.Second), 180, "test")
+	put(base.Add(70*time.Second), 260, "test")
+	put(base.Add(65*time.Minute), 0, "test")
+	put(base.Add(10*time.Second), 999, "real")
+	put(base.Add(20*time.Second), 111, "demo")
+	if err := Maintain(ctx, db, base.Add(3*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	from, to := base.Add(-time.Hour), base.Add(3*time.Hour)
+	_, m, err := QueryByOrigin(ctx, db, InputVoltage, from, to, StepMinute, "test", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m) != 3 || !m[0].TS.Equal(base) || m[0].Min != 180 || m[0].Max != 230 || m[0].Mean != 205 || m[0].Count != 2 ||
+		m[1].Mean != 260 || m[2].Mean != 0 || m[0].Origin != "test" || m[0].Demo {
+		t.Fatalf("1m test %+v", m)
+	}
+	_, h, err := QueryByOrigin(ctx, db, InputVoltage, from, to, StepHour, "test", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(h) != 2 || h[0].Count != 3 || h[0].Max != 260 || h[1].Count != 1 {
+		t.Fatalf("1h test %+v", h)
+	}
+	_, d, _ := QueryByOrigin(ctx, db, InputVoltage, from, to, StepMinute, "demo", false)
+	if len(d) != 1 || d[0].Mean != 111 || !d[0].Demo || d[0].Origin != "demo" {
+		t.Fatalf("1m demo %+v", d)
+	}
+	// The real statistics contain only the real value.
+	_, r, _ := QueryByOrigin(ctx, db, InputVoltage, from, to, StepHour, "real", false)
+	if len(r) != 1 || r[0].Count != 1 || r[0].Mean != 999 {
+		t.Fatalf("1h real %+v", r)
+	}
+}

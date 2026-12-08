@@ -144,8 +144,12 @@ function RemovePin() {
   );
 }
 
-/** LanguageSettings is the language choice (General, and the Simple settings panel). */
-export function LanguageSettings() {
+/**
+ * LanguageChoice is the en/tr choice. The language changes at once; it
+ * is saved as a Setting when the change is allowed. Used by General,
+ * the Simple settings panel and the wizard step "Interface" (GUI row 2).
+ */
+export function LanguageChoice({ name = 'lang' }: { name?: string }) {
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   async function choose(l: Lang) {
     setLang(l);
@@ -159,14 +163,23 @@ export function LanguageSettings() {
     }
   }
   return (
-    <section class="card" aria-labelledby="lang-title">
-      <h3 id="lang-title">{t('general.lang')}</h3>
+    <>
       <fieldset class="radio">
         <legend>{t('general.lang')}</legend>
-        <label class="check"><input type="radio" name="lang" checked={lang() === 'tr'} onChange={() => void choose('tr')} /> {t('lang.tr')}</label>
-        <label class="check"><input type="radio" name="lang" checked={lang() === 'en'} onChange={() => void choose('en')} /> {t('lang.en')}</label>
+        <label class="check"><input type="radio" name={name} checked={lang() === 'tr'} onChange={() => void choose('tr')} /> {t('lang.tr')}</label>
+        <label class="check"><input type="radio" name={name} checked={lang() === 'en'} onChange={() => void choose('en')} /> {t('lang.en')}</label>
       </fieldset>
       {msg ? <p role={msg.kind === 'error' ? 'alert' : 'status'} class={'msg msg-' + msg.kind}>{msg.text}</p> : null}
+    </>
+  );
+}
+
+/** LanguageSettings is the language choice (General, and the Simple settings panel). */
+export function LanguageSettings() {
+  return (
+    <section class="card" aria-labelledby="lang-title">
+      <h3 id="lang-title">{t('general.lang')}</h3>
+      <LanguageChoice />
     </section>
   );
 }

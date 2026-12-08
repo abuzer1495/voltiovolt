@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setLang, t } from '../src/i18n';
+import tr from '../i18n/tr.json';
+import { setLang, t, useLang } from '../src/i18n';
 import { General } from '../src/screens/general';
 import { FirstStartPrompt, STEPS, Wizard, wizardWanted } from '../src/screens/wizard';
 import { app } from '../src/state';
@@ -147,6 +148,30 @@ describe('first-run wizard', () => {
     expect(root.textContent).toContain(t('wizard.step.summary'));
     expect(root.textContent).toContain(t('wizard.modem.no'));
     expect(root.textContent).toContain(t('wizard.modem.warn'));
+  });
+
+  it('the Interface step has the language choice; tr changes the text at once (GUI row 2)', async () => {
+    setLang('en');
+    fake.handlers.SetLanguage = () => undefined;
+    app.set({ auth: { pin_set: true, elevated: true } as never, conn: { state: 'connected', since: '' } });
+    // As in App: the tree renders again after a language change.
+    function InApp() {
+      useLang();
+      return <Wizard first={false} startAt="interface" />;
+    }
+    await show(<InApp />);
+    expect(root.textContent).toContain(t('wizard.interface.intro'));
+    const radios = [...root.querySelectorAll<HTMLInputElement>('input[name="wiz-ui-lang"]')];
+    expect(radios.length).toBe(2);
+    const trLabel = [...root.querySelectorAll('label')].find((l) => l.textContent?.includes(t('lang.tr')));
+    await act(async () => {
+      trLabel!.querySelector('input')!.click();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(fake.calls.some((c) => c.method === 'SetLanguage' && c.args[0] === 'tr')).toBe(true);
+    expect(root.textContent).toContain(tr['wizard.interface.intro']);
+    expect(root.textContent).toContain(tr['general.lang.saved']);
+    setLang('en');
   });
 
   it('the General screen starts the wizard', async () => {

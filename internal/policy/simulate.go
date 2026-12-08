@@ -253,8 +253,11 @@ func runScenario(c Config, name string) ScenarioResult {
 				res.UPSOffFailed = true
 			}
 		}
-		// low_battery: an operator cancel is refused.
-		if name == ScenarioLowBattery && !cdStart.IsZero() && !triedCancel && now.After(cdStart) {
+		// low_battery: an operator cancel is refused. The cancel is tried
+		// only while LOW_BATTERY is active. With a short on-battery delay
+		// a countdown starts before the battery is low; a cancel of that
+		// countdown is permitted and is not the subject of this scenario.
+		if name == ScenarioLowBattery && in.LowBattery && !cdStart.IsZero() && !triedCancel && now.After(cdStart) {
 			triedCancel = true
 			s, err := eng.Cancel(ctx, now, "simulation")
 			if errors.Is(err, ErrLowBattery) {

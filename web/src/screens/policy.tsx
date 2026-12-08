@@ -6,7 +6,7 @@ import { api, errorCode, type Countdown, type PolicyInfo, type SimResult } from 
 import { Badge, Confirm, errText } from '../components';
 import { HelpLine } from '../help';
 import { DASH, time } from '../format';
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 import { canActivate, FIELDS, toValues, type Field } from '../policyform';
 import { app, refreshPolicy } from '../state';
 import { useStore } from '../store';
@@ -39,15 +39,21 @@ export function UPSOffNote({ form }: { form: Record<string, string | boolean> })
         <span>{t('policy.upsoff.warning')}</span>
       </div>
       <p class="note">
-        {t('policy.upsoff.text', { delay: String(form['ups_off.delay_minutes']), restore: String(form['ups_off.restore_minutes']) })}
+        {t('policy.upsoff.text', { delay: tn('unit.n.minutes', String(form['ups_off.delay_minutes'])), restore: tn('unit.n.minutes', String(form['ups_off.restore_minutes'])) })}
       </p>
       <HelpLine text={t('help.policy.ups_off.example')} />
     </div>
   );
 }
 
-export function PolicyForm({ p, onSaved }: { p: PolicyInfo; onSaved: (p: PolicyInfo) => void }) {
-  const [form, setForm] = useState(formOf(p));
+export function PolicyForm({ p, onSaved, onChange }: { p: PolicyInfo; onSaved: (p: PolicyInfo) => void; onChange?: () => void }) {
+  const [form, setFormState] = useState(formOf(p));
+  // Each edit tells the parent: a Simulation result is for the saved
+  // values, not for the changed form.
+  const setForm = (f: typeof form) => {
+    setFormState(f);
+    onChange?.();
+  };
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   async function submit(e: Event) {
@@ -156,6 +162,18 @@ export function SimView({ r }: { r: SimResult }) {
   );
 }
 
+/**
+ * currentSim is the Simulation result to show: the result of this visit
+ * or the stored last result, only when it is for the current policy
+ * version and the edit form has no unsaved change. An old result after
+ * a change of the values is not shown.
+ */
+export function currentSim(sim: SimResult | null, p: PolicyInfo | null, dirty: boolean): SimResult | null {
+  if (!p || dirty) return null;
+  const r = sim ?? p.last_simulation?.result ?? null;
+  return r && r.version === p.version ? r : null;
+}
+
 export function ShutdownStatus({ cd }: { cd: Countdown | null }) {
   return (
     <section class="card" aria-labelledby="sd-title">
@@ -186,7 +204,8 @@ export function Policy() {
     refreshPolicy();
     void api.shutdownStatus().then((cd) => app.set({ countdown: cd }), () => undefined);
   }, []);
-  const lastSim = sim ?? p?.last_simulation?.result ?? null;
+  const [dirty, setDirty] = useState(false);
+  const lastSim = currentSim(sim, p, dirty);
   async function run(f: () => Promise<unknown>, ok?: string) {
     setBusy(true);
     setMsg(null);
@@ -235,7 +254,7 @@ export function Policy() {
             </p>
             {!elevated ? <p class="note">{t('locked.need')}</p> : null}
             <div class="row">
-              <button type="button" disabled={!elevated || p.fallback || busy} onClick={() => setEdit(!edit)} aria-expanded={edit}>{t('policy.edit')}</button>
+              <button type="button" disabled={!elevated || p.fallback || busy} onClick={() => { setEdit(!edit); setDirty(false); }} aria-expanded={edit}>{t('policy.edit')}</button>
               <button type="button" disabled={!elevated || busy} onClick={() => void run(async () => setSim(await api.simulate()))}>{t('policy.simulate')}</button>
               <button type="button" class="primary" disabled={!canActivate(p, elevated) || busy} onClick={() => setAsk('activate')}>{t('policy.activate')}</button>
               <button type="button" disabled={!elevated || p.fallback || !p.active || busy} onClick={() => setAsk('deactivate')}>{t('policy.deactivate')}</button>
@@ -255,7 +274,8 @@ export function Policy() {
           {edit && elevated && !p.fallback ? (
             <section class="card" aria-labelledby="edit-title">
               <h3 id="edit-title">{t('policy.edit')}</h3>
-              <PolicyForm p={p} onSaved={(np) => { app.set({ policy: np }); setEdit(false); setSim(null); setMsg({ kind: 'warn', text: t('policy.saved') }); refreshPolicy(); }} />
+              <PolicyForm p={p} onChange={() => setDirty(true)}
+                onSaved={(np) => { app.set({ policy: np }); setEdit(false); setDirty(false); setSim(null); setMsg({ kind: 'warn', text: t('policy.saved') }); refreshPolicy(); }} />
             </section>
           ) : null}
           {lastSim ? (

@@ -50,19 +50,33 @@ func (c *fakeClock) Sleep(ctx context.Context, d time.Duration) error {
 	return nil
 }
 
-// testOpts: short real timing for the simulator.
-var testOpts = transport.Options{Timeout: 30 * time.Millisecond, MinInterval: time.Nanosecond, FlushTime: time.Millisecond}
+// testOpts: real timing for a simulator that answers. The simulator
+// answers each READ command at once (also with "(NAK" or an echo), so the
+// read timeout is reached only on a slow CI runner. A short timeout (30
+// ms before) then made a supported command look unsupported on Windows
+// (TestDetectNextCandidate got megatec, TestDetectProfiles hid/qs had no
+// I data). The long timeout does not make these tests slower.
+var testOpts = transport.Options{Timeout: 5 * time.Second, MinInterval: time.Nanosecond, FlushTime: time.Millisecond}
+
+// silentOpts: short real timing for a simulator with FaultNoResponse.
+// Each command waits for the full timeout, and no answer is the expected
+// result.
+var silentOpts = transport.Options{Timeout: 30 * time.Millisecond, MinInterval: time.Nanosecond, FlushTime: time.Millisecond}
 
 func simCandidate(t *testing.T, s *sim.Sim, kind string) Candidate {
+	return simCandidateOpts(t, s, kind, testOpts)
+}
+
+func simCandidateOpts(t *testing.T, s *sim.Sim, kind string, opts transport.Options) Candidate {
 	return Candidate{Transport: kind, Port: "sim0", New: func() transport.Transport {
 		if kind == TransportHID {
-			tr, err := s.HIDTransport(testOpts)
+			tr, err := s.HIDTransport(opts)
 			if err != nil {
 				t.Fatal(err)
 			}
 			return tr
 		}
-		return s.StreamTransport(testOpts)
+		return s.StreamTransport(opts)
 	}}
 }
 
@@ -183,7 +197,7 @@ func TestDetectNextCandidate(t *testing.T) {
 	echo.Model.SetFault(sim.FaultEcho, true)
 	good := sim.New(sim.NewModel(sim.ProfileQS))
 	p, tr, err := Detect(context.Background(), DefaultConfig(),
-		listOf(simCandidate(t, ds, TransportHID), simCandidate(t, echo, TransportSerial), simCandidate(t, good, TransportSerial)), newFakeClock(), nil)
+		listOf(simCandidateOpts(t, ds, TransportHID, silentOpts), simCandidate(t, echo, TransportSerial), simCandidate(t, good, TransportSerial)), newFakeClock(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +210,7 @@ func TestDetectNextCandidate(t *testing.T) {
 	}
 	// No device at all.
 	ds2 := sim.New(dead)
-	if _, _, err := Detect(context.Background(), DefaultConfig(), listOf(simCandidate(t, ds2, TransportHID)), newFakeClock(), nil); !errors.Is(err, ErrNoDevice) {
+	if _, _, err := Detect(context.Background(), DefaultConfig(), listOf(simCandidateOpts(t, ds2, TransportHID, silentOpts)), newFakeClock(), nil); !errors.Is(err, ErrNoDevice) {
 		t.Fatalf("err %v", err)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/abuzer1495/voltiovolt/internal/ipc/wire"
@@ -281,7 +282,18 @@ func TestSEC096Types(t *testing.T) {
 func TestUPSTestStartChecks(t *testing.T) {
 	f := allFake(t)
 	_, a, _ := start(t, f)
-	before := len(f.methods())
+	// Count only the UPS test requests. After the connection, the manager
+	// can still send auth.status in the background (refreshAuth); on a
+	// slow runner that request came after "before" and failed the test.
+	upsTests := func() []string {
+		var r []string
+		for _, m := range f.methods() {
+			if strings.HasPrefix(m, "ups.test.") {
+				r = append(r, m)
+			}
+		}
+		return r
+	}
 	for _, c := range []struct {
 		typ  string
 		min  int
@@ -294,11 +306,14 @@ func TestUPSTestStartChecks(t *testing.T) {
 			t.Errorf("%+v accepted", c)
 		}
 	}
-	if got := f.methods()[before:]; len(got) != 0 {
+	if got := upsTests(); len(got) != 0 {
 		t.Fatalf("sent %v", got)
 	}
 	if _, err := a.UPSTestStart("until_low", 0, TestUntilLowConfirmation); err != nil {
 		t.Fatal(err)
+	}
+	if got := upsTests(); len(got) != 1 || got[0] != wire.MethodUPSTestStart {
+		t.Fatalf("sent %v", got)
 	}
 }
 

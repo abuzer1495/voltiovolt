@@ -135,6 +135,39 @@ describe('audit log text', () => {
     expect(auditText('result', 'failure')).toBe('Başarısız');
     setLang('en');
   });
+  it('translates the target and keeps unknown targets', async () => {
+    const { setLang } = await import('../src/i18n');
+    const { auditTarget } = await import('../src/screens/security');
+    setLang('en');
+    expect(auditTarget('ui.language')).toBe('Language');
+    expect(auditTarget('test.10s')).toBe('UPS test 10 seconds');
+    expect(auditTarget('vault')).toBe('Vault');
+    expect(auditTarget('policy.countdown_seconds')).not.toBe('policy.countdown_seconds');
+    expect(auditTarget('123456789')).toBe('123456789');
+    expect(auditTarget('telegram.bot_token')).toBe('telegram.bot_token');
+    setLang('tr');
+    expect(auditTarget('ui.language')).toBe('Dil');
+    expect(auditTarget('device.transport')).toBe('Bağlantı türü');
+    expect(auditTarget('beeper')).toBe('UPS sesli uyarısı');
+    setLang('en');
+  });
+  it('has a target name for each setting key and UPS function of the Go code', () => {
+    const root = join(__dirname, '..', '..', 'internal');
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.go') && !f.endsWith('_test.go'));
+    const keys = new Set<string>(['vault', 'vltd', 'pin', 'policy', 'os', 'audit', 'serial', 'email', 'telegram', 'desktop']);
+    for (const f of files) {
+      const src = readFileSync(join(root, f), 'utf8');
+      for (const m of src.matchAll(/\bSetting\w+\s*=\s*"([a-z_.]+)"/g)) keys.add(m[1]);
+      for (const m of src.matchAll(/\bFunc\w+\s+Func\s*=\s*"([a-z0-9_.]+)"/g)) keys.add(m[1]);
+    }
+    const missing: string[] = [];
+    for (const k of keys) {
+      if (k.startsWith('policy.') || k.endsWith('.set') || k === 'settings.list') continue; // policy fields; IPC method names
+      const slug = 'audit.t.' + k.replace(/[^A-Za-z0-9_]+/g, '_');
+      if (!(en as Record<string, string>)[slug] || !(tr as Record<string, string>)[slug]) missing.push(k);
+    }
+    expect(missing).toEqual([]);
+  });
   it('has a text for each action and result that vltd writes to the audit log', () => {
     // Snake case codes in the audit calls of the Go code. Some are keys or reasons of
     // the details map, not actions or results.

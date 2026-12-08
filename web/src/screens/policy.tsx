@@ -6,7 +6,7 @@ import { api, errorCode, type Countdown, type PolicyInfo, type SimResult } from 
 import { Badge, Confirm, errText } from '../components';
 import { HelpLine } from '../help';
 import { DASH, time } from '../format';
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 import { canActivate, FIELDS, toValues, type Field } from '../policyform';
 import { app, refreshPolicy } from '../state';
 import { useStore } from '../store';
@@ -39,7 +39,7 @@ export function UPSOffNote({ form }: { form: Record<string, string | boolean> })
         <span>{t('policy.upsoff.warning')}</span>
       </div>
       <p class="note">
-        {t('policy.upsoff.text', { delay: String(form['ups_off.delay_minutes']), restore: String(form['ups_off.restore_minutes']) })}
+        {t('policy.upsoff.text', { delay: tn('unit.n.minutes', String(form['ups_off.delay_minutes'])), restore: tn('unit.n.minutes', String(form['ups_off.restore_minutes'])) })}
       </p>
       <HelpLine text={t('help.policy.ups_off.example')} />
     </div>

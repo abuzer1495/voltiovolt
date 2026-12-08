@@ -396,6 +396,16 @@ describe('UPS Control screen', () => {
     expect(fake.calls.filter((x) => x.method === 'UPSBeeperSet')[0].args).toEqual([false]);
     expect(fake.calls.some((x) => x.method === 'UPSTestCancel')).toBe(true);
   });
+  it('names the action in the result, not the protocol command', async () => {
+    setLang('tr');
+    await upsScreen(true);
+    await click(byText(t('ups.beeper.on')));
+    const msg = root.querySelector('.msg')?.textContent ?? '';
+    expect(msg).toContain(t('ups.beeper.on'));
+    expect(msg).toContain('UPS durumu');
+    expect(msg).not.toMatch(/\bQ\b/);
+    setLang('en');
+  });
   it('shows the last test result and its time', async () => {
     await upsScreen(true, all, { result: 'TEST_FAILED', start: '2026-11-10T10:00:00Z', end: '2026-11-10T10:00:10Z', ups_failed: false, battery_low: true, cancelled: false });
     expect(root.textContent).toContain('TEST_FAILED');
@@ -408,7 +418,7 @@ describe('Policy UPS output off', () => {
   it('shows the WARNING, the text with the values and the ranges', async () => {
     await show(<PolicyForm p={pol()} onSaved={() => undefined} />);
     expect(root.textContent).toContain('An incorrect delay can turn off the power before the computer has shut down. Data can be lost.');
-    expect(root.textContent).toContain('The UPS turns off its output 2 minutes after the shutdown starts. The computer must shut down in less time. The UPS turns on its output 1 minutes later.');
+    expect(root.textContent).toContain('The UPS turns off its output 2 minutes after the shutdown starts. The computer must shut down in less time. The UPS turns on its output 1 minute later.');
     expect($('#pf-ups_off-delay_minutes-hint').textContent).toContain('10');
     expect($('#pf-ups_off-restore_minutes-hint').textContent).toContain('9999');
   });

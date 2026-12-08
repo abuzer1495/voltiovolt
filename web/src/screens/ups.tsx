@@ -16,9 +16,14 @@ export const UNTIL_LOW_TEXT = 'TEST UNTIL LOW';
 
 type Msg = { kind: 'ok' | 'error'; text: string } | null;
 
-function resultText(r: UPSControlResult): string {
+/**
+ * resultText is the result of one UPS Control request. It names the
+ * action in the current language (the label of the button), not the
+ * protocol command (for example "Q" for the beeper).
+ */
+export function resultText(r: UPSControlResult, action: string): string {
   if (r.no_send) return t('ups.r.nosend');
-  return t(r.verified ? 'ups.r.verified' : 'ups.r.notverified', { bytes: r.bytes, sends: r.sends });
+  return t(r.verified ? 'ups.r.verified' : 'ups.r.notverified', { action, sends: r.sends });
 }
 
 export function UPSControl() {
@@ -37,12 +42,12 @@ export function UPSControl() {
   }, []);
   const has = (f: string) => !!caps?.functions?.includes(f);
   const off = (f: string) => !elevated || !has(f) || busy;
-  async function run(p: () => Promise<UPSControlResult>) {
+  async function run(p: () => Promise<UPSControlResult>, action: string) {
     setBusy(true);
     setMsg(null);
     try {
       const r = await p();
-      setMsg({ kind: r.verified ? 'ok' : 'error', text: resultText(r) });
+      setMsg({ kind: r.verified ? 'ok' : 'error', text: resultText(r, action) });
     } catch (e) {
       setMsg({ kind: 'error', text: errText(errorCode(e)) });
     } finally {
@@ -72,10 +77,10 @@ export function UPSControl() {
         </div>
         <div class="buttons">
           <button type="button" class="danger" disabled={off('test.until_low')} onClick={() => { setLow(true); setLowText(''); }}>{t('ups.test.low')}</button>
-          <button type="button" disabled={off('test.cancel')} onClick={() => void run(() => api.upsTestCancel())}>{t('ups.test.cancel')}</button>
+          <button type="button" disabled={off('test.cancel')} onClick={() => void run(() => api.upsTestCancel(), t('ups.test.cancel'))}>{t('ups.test.cancel')}</button>
         </div>
         {low ? (
-          <form class="form" onSubmit={(e) => { e.preventDefault(); if (lowText !== UNTIL_LOW_TEXT) return; setLow(false); void run(() => api.upsTestStart('until_low', 0, UNTIL_LOW_TEXT)); }}>
+          <form class="form" onSubmit={(e) => { e.preventDefault(); if (lowText !== UNTIL_LOW_TEXT) return; setLow(false); void run(() => api.upsTestStart('until_low', 0, UNTIL_LOW_TEXT), t('ups.test.low')); }}>
             <div class="banner banner-warn" role="note">
               <span aria-hidden="true" class="banner-icon">⚠</span>
               <span>{t('ups.test.low.warning')}</span>
@@ -88,7 +93,7 @@ export function UPSControl() {
         ) : null}
         {ask ? (
           <Confirm text={t('ups.test.confirm')} confirmLabel={t('ups.test.start')}
-            onConfirm={() => { const k = ask; setAsk(null); void run(() => api.upsTestStart(k, k === 'minutes' ? n : 0, START_TEXT)); }}
+            onConfirm={() => { const k = ask; setAsk(null); void run(() => api.upsTestStart(k, k === 'minutes' ? n : 0, START_TEXT), k === 'minutes' ? t('ups.act.minutes', { n }) : t('ups.test.10s')); }}
             onCancel={() => setAsk(null)} />
         ) : null}
         <h4>{t('ups.last')}</h4>
@@ -105,8 +110,8 @@ export function UPSControl() {
       <section class="card" aria-labelledby="ups-beeper-title">
         <h3 id="ups-beeper-title">{t('ups.beeper')}</h3>
         <div class="buttons">
-          <button type="button" disabled={off('beeper')} onClick={() => void run(() => api.upsBeeperSet(true))}>{t('ups.beeper.on')}</button>
-          <button type="button" disabled={off('beeper')} onClick={() => void run(() => api.upsBeeperSet(false))}>{t('ups.beeper.off')}</button>
+          <button type="button" disabled={off('beeper')} onClick={() => void run(() => api.upsBeeperSet(true), t('ups.beeper.on'))}>{t('ups.beeper.on')}</button>
+          <button type="button" disabled={off('beeper')} onClick={() => void run(() => api.upsBeeperSet(false), t('ups.beeper.off'))}>{t('ups.beeper.off')}</button>
         </div>
       </section>
       {busy ? <p role="status">{t('ups.busy')}</p> : null}

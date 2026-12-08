@@ -4,7 +4,9 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Login, SetPin } from '../src/screens/pin';
-import { setLang } from '../src/i18n';
+import { Security } from '../src/screens/security';
+import { setLang, t } from '../src/i18n';
+import { app } from '../src/state';
 import * as fake from './fakebridge';
 
 vi.mock('../src/bridge', () => import('./fakebridge'));
@@ -117,5 +119,25 @@ describe('PIN field value (VLT-IS-009 R-02)', () => {
     ($('#set-again') as HTMLInputElement).value = 'k7Pq2Lm9';
     await submit();
     expect(seen).toEqual(['k7Pq2Lm9']);
+  });
+});
+
+describe('PIN change on the Security screen (header lock state)', () => {
+  it('ends the session after a PIN change, so the header shows Locked', async () => {
+    let elevated = true;
+    app.set({ auth: { pin_set: true, elevated: true } as never });
+    fake.handlers.SetPIN = () => undefined;
+    fake.handlers.Logout = () => { elevated = false; };
+    fake.handlers.AuthStatus = () => ({ pin_set: true, elevated });
+    await show(<Security />);
+    await type('#chg-pin', 'Wq5r8Tz2Lp');
+    await type('#chg-again', 'Wq5r8Tz2Lp');
+    await submit('form');
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(fake.calls.map((c) => c.method)).toContain('SetPIN');
+    expect(fake.calls.map((c) => c.method)).toContain('Logout');
+    expect(app.get().auth?.elevated).toBe(false);
+    expect(root.textContent).toContain(t('pin.changed'));
+    expect(root.textContent).toContain(t('locked.need'));
   });
 });

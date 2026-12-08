@@ -59,10 +59,7 @@ func (a *API) SetTrayTexts(tx TrayTexts) {
 func (m *Manager) TrayTexts() TrayTexts {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.texts.Open == "" {
-		return DefaultTrayTexts
-	}
-	return m.texts
+	return m.texts.WithDefaults()
 }
 
 // DeviceStatus calls device.status. The serial number (QID) is

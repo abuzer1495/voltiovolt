@@ -48,8 +48,12 @@ func QueryFilter(ctx context.Context, db *sql.DB, name string, from, to time.Tim
 }
 
 // QueryByOrigin is Query with an origin filter (VLT-IS-010 OD-48).
-// 1-minute and 1-hour summaries contain only real values; when the current
-// origin is not "real" and includeOthers is false, those steps are empty.
+// The 1-minute and 1-hour summary tables contain only real values (test
+// and demo values never change the real statistics). When the current
+// origin is not "real" and includeOthers is false, the 1-minute and
+// 1-hour values are made from the raw values of that origin at query
+// time. Raw values are kept for RawRetention (7 days), so a longer range
+// shows only the last 7 days of a test or demo origin.
 func QueryByOrigin(ctx context.Context, db *sql.DB, name string, from, to time.Time, step, current string, includeOthers bool) (string, []Row, error) {
 	unit, ok := Units[name]
 	if !ok {
@@ -74,7 +78,18 @@ func QueryByOrigin(ctx context.Context, db *sql.DB, name string, from, to time.T
 		args = append(args, MaxRows)
 	case StepMinute, StepHour:
 		if !includeOthers && current != "real" {
-			return unit, []Row{}, nil
+			bucket := minuteMs
+			if step == StepHour {
+				bucket = hourMs
+			}
+			demo := 0
+			if current == "demo" {
+				demo = 1
+			}
+			q = "SELECT ts - (ts % ?) AS b, min(value), max(value), avg(value), count(*), '', ?, origin FROM measurements" +
+				" WHERE name = ? AND ts >= ? AND ts < ? AND value IS NOT NULL AND origin = ? GROUP BY b, origin ORDER BY b LIMIT ?"
+			args = []any{bucket, demo, name, ms(from), ms(to), current, MaxRows}
+			break
 		}
 		table := "measurements_1m"
 		if step == StepHour {

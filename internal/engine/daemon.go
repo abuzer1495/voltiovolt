@@ -137,6 +137,9 @@ func (d *Daemon) Start(ctx context.Context) (err error) {
 
 	if d.cfg.PrepareStore != nil {
 		if err := d.cfg.PrepareStore(ctx, d.st); err != nil {
+			if vs.State != vault.StateAvailable && vs.State != vault.StateReduced {
+				return fmt.Errorf("prepare store: %w (vault %s: %s; data folder %s; use another data folder with --data-dir)", err, vs.State, vs.Reason, d.cfg.DataDir)
+			}
 			return fmt.Errorf("prepare store: %w", err)
 		}
 	}

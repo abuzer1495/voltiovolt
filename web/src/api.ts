@@ -220,6 +220,9 @@ export interface TrayTexts {
   open: string;
   lock: string;
   quit: string;
+  still_monitoring?: string;
+  quit_confirm?: string;
+  cancel?: string;
 }
 
 /** Line is the wanted state of DTR or RTS (VLT-IS-006 TASK 03-00-00-004). */

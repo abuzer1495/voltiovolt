@@ -362,7 +362,7 @@ WARNING: An error in the Policy Engine can turn off a computer at the wrong time
 | Events | events.list with paging, filter by severity and type. |
 | Shutdown Policy | policy.get, edit with default and range per field, Simulation with steps, Activate only after a passed Simulation of the current version, Deactivate, shutdown.status. VLT-IS-006: the 3 ups_off Settings with their ranges, the WARNING "An incorrect delay can turn off the power before the computer has shut down. Data can be lost." and the text with the delay and restore values. |
 | Notifications | Desktop, Telegram (token, pairing, paired chats) and e-mail (SMTP or Gmail OAuth, Gmail preset); minimum severity; "Send test message" (VLT-IS-007, SEC-045). |
-| Security | Vault state and reason, SEC-005 notice for "reduced protection", Vault reset (type "RESET VAULT"), Change PIN, audit log with paging. |
+| Security | Vault state and reason, SEC-005 notice for "reduced protection", Vault reset (type "RESET VAULT"), Change PIN, Remove PIN (portable mode, with a set PIN; needs the current PIN, the same as on the General screen), audit log with paging. |
 | General | Language (tr/en, Setting ui.language), theme follows the OS, interface mode and interface size, Set PIN and Remove PIN, start at logon, data folder path, "Start the setup wizard", About. |
 
 ### 13.5 Fallback Policy in the VLT GUI

@@ -16,9 +16,38 @@ export const UNTIL_LOW_TEXT = 'TEST UNTIL LOW';
 
 type Msg = { kind: 'ok' | 'error'; text: string } | null;
 
-function resultText(r: UPSControlResult): string {
+/** TEST_POLL_MS is the read interval of the capabilities while a test runs. */
+export const TEST_POLL_MS = 2000;
+
+/**
+ * testWatchMs is how long the screen reads the last test result after a
+ * test request: the test time and one minute more. vltd finds the end of
+ * a test at the next fast poll, so the result is there a few seconds
+ * after the test.
+ */
+export function testWatchMs(fn: string, minutes: number): number {
+  switch (fn) {
+    case 'test.10s':
+    case 'test.cancel':
+      return 90_000;
+    case 'test.minutes':
+      return (minutes * 60 + 90) * 1000;
+    case 'test.until_low':
+      return 4 * 3600 * 1000;
+    default:
+      return 0;
+  }
+}
+
+
+/**
+ * resultText is the result of one UPS Control request. It names the
+ * action in the current language (the label of the button), not the
+ * protocol command (for example "Q" for the beeper).
+ */
+export function resultText(r: UPSControlResult, action: string): string {
   if (r.no_send) return t('ups.r.nosend');
-  return t(r.verified ? 'ups.r.verified' : 'ups.r.notverified', { bytes: r.bytes, sends: r.sends });
+  return t(r.verified ? 'ups.r.verified' : 'ups.r.notverified', { action, sends: r.sends });
 }
 
 export function UPSControl() {
@@ -31,18 +60,39 @@ export function UPSControl() {
   const [lowText, setLowText] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
+  // After a test request: read the capabilities until the last test
+  // result changes, so the result shows a few seconds after the end of
+  // the test (not only at the next visit of the screen).
+  const [watch, setWatch] = useState<{ before: string; until: number } | null>(null);
   const load = () => api.upsCaps().then(setCaps, (e) => setMsg({ kind: 'error', text: errText(errorCode(e)) }));
   useEffect(() => {
     void load();
   }, []);
+  useEffect(() => {
+    if (!watch) return undefined;
+    const id = setInterval(() => {
+      if (Date.now() > watch.until) {
+        setWatch(null);
+        return;
+      }
+      api.upsCaps().then((c) => {
+        setCaps(c);
+        if ((c.last_test?.end ?? '') !== watch.before) setWatch(null);
+      }, () => undefined);
+    }, TEST_POLL_MS);
+    return () => clearInterval(id);
+  }, [watch]);
   const has = (f: string) => !!caps?.functions?.includes(f);
   const off = (f: string) => !elevated || !has(f) || busy;
-  async function run(p: () => Promise<UPSControlResult>) {
+  async function run(p: () => Promise<UPSControlResult>, action: string) {
     setBusy(true);
     setMsg(null);
     try {
+      const before = caps?.last_test?.end ?? '';
       const r = await p();
-      setMsg({ kind: r.verified ? 'ok' : 'error', text: resultText(r) });
+      setMsg({ kind: r.verified ? 'ok' : 'error', text: resultText(r, action) });
+      const ms = r.verified ? testWatchMs(r.function, n) : 0;
+      if (ms > 0) setWatch({ before, until: Date.now() + ms });
     } catch (e) {
       setMsg({ kind: 'error', text: errText(errorCode(e)) });
     } finally {
@@ -72,10 +122,10 @@ export function UPSControl() {
         </div>
         <div class="buttons">
           <button type="button" class="danger" disabled={off('test.until_low')} onClick={() => { setLow(true); setLowText(''); }}>{t('ups.test.low')}</button>
-          <button type="button" disabled={off('test.cancel')} onClick={() => void run(() => api.upsTestCancel())}>{t('ups.test.cancel')}</button>
+          <button type="button" disabled={off('test.cancel')} onClick={() => void run(() => api.upsTestCancel(), t('ups.test.cancel'))}>{t('ups.test.cancel')}</button>
         </div>
         {low ? (
-          <form class="form" onSubmit={(e) => { e.preventDefault(); if (lowText !== UNTIL_LOW_TEXT) return; setLow(false); void run(() => api.upsTestStart('until_low', 0, UNTIL_LOW_TEXT)); }}>
+          <form class="form" onSubmit={(e) => { e.preventDefault(); if (lowText !== UNTIL_LOW_TEXT) return; setLow(false); void run(() => api.upsTestStart('until_low', 0, UNTIL_LOW_TEXT), t('ups.test.low')); }}>
             <div class="banner banner-warn" role="note">
               <span aria-hidden="true" class="banner-icon">⚠</span>
               <span>{t('ups.test.low.warning')}</span>
@@ -88,7 +138,7 @@ export function UPSControl() {
         ) : null}
         {ask ? (
           <Confirm text={t('ups.test.confirm')} confirmLabel={t('ups.test.start')}
-            onConfirm={() => { const k = ask; setAsk(null); void run(() => api.upsTestStart(k, k === 'minutes' ? n : 0, START_TEXT)); }}
+            onConfirm={() => { const k = ask; setAsk(null); void run(() => api.upsTestStart(k, k === 'minutes' ? n : 0, START_TEXT), k === 'minutes' ? t('ups.act.minutes', { n }) : t('ups.test.10s')); }}
             onCancel={() => setAsk(null)} />
         ) : null}
         <h4>{t('ups.last')}</h4>
@@ -105,8 +155,8 @@ export function UPSControl() {
       <section class="card" aria-labelledby="ups-beeper-title">
         <h3 id="ups-beeper-title">{t('ups.beeper')}</h3>
         <div class="buttons">
-          <button type="button" disabled={off('beeper')} onClick={() => void run(() => api.upsBeeperSet(true))}>{t('ups.beeper.on')}</button>
-          <button type="button" disabled={off('beeper')} onClick={() => void run(() => api.upsBeeperSet(false))}>{t('ups.beeper.off')}</button>
+          <button type="button" disabled={off('beeper')} onClick={() => void run(() => api.upsBeeperSet(true), t('ups.beeper.on'))}>{t('ups.beeper.on')}</button>
+          <button type="button" disabled={off('beeper')} onClick={() => void run(() => api.upsBeeperSet(false), t('ups.beeper.off'))}>{t('ups.beeper.off')}</button>
         </div>
       </section>
       {busy ? <p role="status">{t('ups.busy')}</p> : null}

@@ -241,10 +241,14 @@ func run(dir string, opt demoOpts) error {
 	}
 
 	app := application.New(application.Options{
-		Name:        "VoltioVolt",
+		Name:        appName,
 		Description: "VoltioVolt UPS Management",
-		Icon:        appicon.PNG(256),
-		Services:    []application.Service{application.NewService(api), application.NewService(osn)},
+		// GTK shows the program name in the title bar of the native
+		// dialogs (About, the tray hint, the quit question). Without it
+		// the title is the file name, for example voltiovolt-linux-prod.
+		Linux:    application.LinuxOptions{ProgramName: appName},
+		Icon:     appicon.PNG(256),
+		Services: []application.Service{application.NewService(api), application.NewService(osn)},
 		Assets: application.AssetOptions{
 			Handler: cspHandler(application.BundledAssetFileServer(dist)),
 		},
@@ -320,6 +324,10 @@ func windowSize(opt demoOpts) (int, int) {
 	}
 	return defaultWidth, defaultHeight
 }
+
+// appName is the product name of the application and, on Linux, the
+// program name for the window manager.
+const appName = "VoltioVolt"
 
 // Default size of the main window.
 const (

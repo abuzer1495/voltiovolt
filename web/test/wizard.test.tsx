@@ -246,3 +246,42 @@ describe('compact CSS (VLT-IS-009 003)', () => {
     expect(css).toContain('--wizard-h: calc(560 * var(--px))');
   });
 });
+
+describe('Live values step: loading text (full GUI retest, finding 5)', () => {
+  const st = (o: Record<string, unknown>) => o as never;
+  it('valuesLoading is true only before the first sample and before the wait time ends', async () => {
+    const { valuesLoading } = await import('../src/screens/wizard');
+    expect(valuesLoading(null, false)).toBe(true);
+    expect(valuesLoading(st({ device: { state: 'detecting' }, ups: {} }), false)).toBe(true);
+    expect(valuesLoading(st({ device: { state: 'connected' }, ups: {}, measurements: {} }), false)).toBe(true);
+    expect(valuesLoading(st({ device: { state: 'connected' }, ups: {}, measurements: { 'input.voltage': { name: 'input.voltage', unit: 'V', value: 230, source: 'Q1' } } }), false)).toBe(false);
+    expect(valuesLoading(st({ device: { state: 'connected' }, ups: { comm_lost: true } }), false)).toBe(false);
+    expect(valuesLoading(st({ device: { state: 'port busy' }, ups: {} }), false)).toBe(false);
+    expect(valuesLoading(null, true)).toBe(false);
+  });
+  it('shows the loading text, then the values with the temperature', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { VALUES_WAIT_MS } = await import('../src/screens/wizard');
+      app.set({ auth: { pin_set: true, elevated: true } as never, conn: { state: 'connected', since: '' }, status: st({ device: { state: 'detecting' }, ups: {} }) });
+      await show(<Wizard first={false} startAt="values" />);
+      expect(root.textContent).toContain(t('wizard.values.loading'));
+      expect(root.textContent).not.toContain(t('mode.unknown'));
+      expect(root.textContent).not.toContain(t('wizard.values.wait'));
+      await act(async () => {
+        app.set({ status: st({ device: { state: 'connected' }, ups: {}, measurements: { 'input.voltage': { name: 'input.voltage', unit: 'V', value: 230, source: 'Q1' }, 'ups.temperature': { name: 'ups.temperature', unit: '°C', value: 25, source: 'Q1' } } }) });
+      });
+      expect(root.textContent).not.toContain(t('wizard.values.loading'));
+      expect(root.textContent).toContain(t('dash.temperature'));
+      expect(root.textContent).toMatch(/Temperature25/);
+      // No sample in the wait time: the state and the wait note show.
+      await act(async () => { app.set({ status: st({ device: { state: 'detecting' }, ups: {} }) }); });
+      expect(root.textContent).toContain(t('wizard.values.loading'));
+      await act(async () => { vi.advanceTimersByTime(VALUES_WAIT_MS + 10); });
+      expect(root.textContent).not.toContain(t('wizard.values.loading'));
+      expect(root.textContent).toContain(t('mode.unknown'));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

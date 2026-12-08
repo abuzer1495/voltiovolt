@@ -161,6 +161,7 @@ export function Security() {
   const [st, setSt] = useState<SystemStatus | null>(null);
   const [about, setAbout] = useState<AboutInfo | null>(null);
   const [changed, setChanged] = useState(false);
+  const [pinRemoved, setPinRemoved] = useState(false);
   const load = () => api.systemStatus().then(setSt, () => undefined);
   // After a PIN change the session ends (Lock): the header then shows the
   // real lock state, and the user unlocks again with the new PIN.
@@ -183,11 +184,11 @@ export function Security() {
           <p class="note">{t('locked.need')}</p>
         </section>
       )}
-      {about?.mode === 'portable' && s.auth?.pin_set ? (
+      {about?.mode === 'portable' && (s.auth?.pin_set || pinRemoved) ? (
         // The same Remove PIN as on the General screen (VLT-IS-008): it
         // needs the current PIN, also when the session is locked.
         <section class="card" aria-labelledby="pin-title">
-          <RemovePin />
+          <RemovePin onDone={() => setPinRemoved(true)} />
         </section>
       ) : null}
       <ResetVault elevated={elevated} onDone={() => void load()} />

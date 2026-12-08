@@ -9,7 +9,7 @@ import type { Countdown, PolicyInfo } from '../src/api';
 import { CountdownBanner } from '../src/banners';
 import { setLang, t } from '../src/i18n';
 import { canActivate, FIELDS } from '../src/policyform';
-import { Policy, PolicyForm } from '../src/screens/policy';
+import { currentSim, Policy, PolicyForm } from '../src/screens/policy';
 import { Login, PinRules, SetPin } from '../src/screens/pin';
 import { Device, SCAN_TEXT } from '../src/screens/device';
 import { TEST_POLL_MS, testWatchMs, UNTIL_LOW_TEXT, UPSControl } from '../src/screens/ups';
@@ -231,6 +231,31 @@ describe('activation button rule', () => {
   });
 });
 
+describe('Simulation result on the Policy screen', () => {
+  const v = 'v1abcdef0123456789';
+  it('currentSim shows only a result of the current version and no unsaved change', () => {
+    const r = passed(v).result;
+    expect(currentSim(null, pol({ last_simulation: passed(v) }), false)).toEqual(r);
+    expect(currentSim(null, pol({ last_simulation: passed('old') }), false)).toBeNull();
+    expect(currentSim(null, pol({ last_simulation: passed(v) }), true)).toBeNull();
+    expect(currentSim(r as never, pol(), false)).toEqual(r);
+    expect(currentSim(null, null, false)).toBeNull();
+  });
+  it('hides the old result when the edit form changes', async () => {
+    const p = pol({ last_simulation: passed(v) });
+    fake.handlers.Policy = () => p;
+    fake.handlers.ShutdownStatus = () => ({ active: false });
+    app.set({ auth: { pin_set: true, elevated: true } as never, policy: p });
+    await show(<Policy />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(root.querySelector('#sim-title')).not.toBeNull();
+    await click(byText(t('policy.edit')));
+    expect(root.querySelector('#sim-title')).not.toBeNull();
+    await type('#pf-countdown_seconds', '120');
+    expect(root.querySelector('#sim-title')).toBeNull();
+  });
+});
+
 // VLT-IS-006 TASK 03-00-00-004 step 3.4 and TASK 03-00-00-008: the port
 // list, the scan of the marked ports only, "Use this port", the port busy
 // help. The bridge is a fake: no port is opened.
@@ -401,6 +426,16 @@ describe('UPS Control screen', () => {
     expect(testWatchMs('test.minutes', 2)).toBe(210_000);
     expect(testWatchMs('beeper', 0)).toBe(0);
   });
+  it('names the action in the result, not the protocol command', async () => {
+    setLang('tr');
+    await upsScreen(true);
+    await click(byText(t('ups.beeper.on')));
+    const msg = root.querySelector('.msg')?.textContent ?? '';
+    expect(msg).toContain(t('ups.beeper.on'));
+    expect(msg).toContain('UPS durumu');
+    expect(msg).not.toMatch(/\bQ\b/);
+    setLang('en');
+  });
   it('shows the last test result and its time', async () => {
     await upsScreen(true, all, { result: 'TEST_FAILED', start: '2026-11-10T10:00:00Z', end: '2026-11-10T10:00:10Z', ups_failed: false, battery_low: true, cancelled: false });
     expect(root.textContent).toContain('TEST_FAILED');
@@ -413,7 +448,7 @@ describe('Policy UPS output off', () => {
   it('shows the WARNING, the text with the values and the ranges', async () => {
     await show(<PolicyForm p={pol()} onSaved={() => undefined} />);
     expect(root.textContent).toContain('An incorrect delay can turn off the power before the computer has shut down. Data can be lost.');
-    expect(root.textContent).toContain('The UPS turns off its output 2 minutes after the shutdown starts. The computer must shut down in less time. The UPS turns on its output 1 minutes later.');
+    expect(root.textContent).toContain('The UPS turns off its output 2 minutes after the shutdown starts. The computer must shut down in less time. The UPS turns on its output 1 minute later.');
     expect($('#pf-ups_off-delay_minutes-hint').textContent).toContain('10');
     expect($('#pf-ups_off-restore_minutes-hint').textContent).toContain('9999');
   });

@@ -5,6 +5,7 @@ import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLang, t } from '../src/i18n';
 import { General } from '../src/screens/general';
+import { Security } from '../src/screens/security';
 import { app } from '../src/state';
 import * as fake from './fakebridge';
 
@@ -114,6 +115,47 @@ describe('General Set PIN and Remove PIN', () => {
     fake.handlers.About = () => ({ version: '1', vltd_version: '1', protocol: 1, gui_protocol: 1, license: 'AGPL', source: 'x', mode: 'service' });
     await show(<General />);
     expect(root.textContent).not.toContain(t('pin.set.title'));
+    expect(root.textContent).not.toContain(t('pin.remove.title'));
+  });
+});
+
+describe('Remove PIN on the Security screen', () => {
+  it('shows Remove PIN in portable mode when a PIN is set, also when locked, and needs the current PIN', async () => {
+    let pinSet = true;
+    app.set({ auth: { pin_set: true, elevated: false } as never });
+    fake.handlers.About = () => ({ version: '1', vltd_version: '1', protocol: 1, gui_protocol: 1, license: 'AGPL', source: 'x', mode: 'portable' });
+    fake.handlers.AuthStatus = () => ({ pin_set: pinSet, elevated: !pinSet });
+    fake.handlers.RemovePIN = (pin: unknown) => {
+      if (pin !== '7a3k9z') throw fake.goError('pin_incorrect');
+      pinSet = false;
+    };
+    await show(<Security />);
+    expect(root.textContent).toContain(t('pin.remove.title'));
+    const input = root.querySelector('#rm-pin') as HTMLInputElement;
+    const btn = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === t('pin.remove.button')) as HTMLButtonElement;
+    await act(async () => {
+      input.value = 'wrong1';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      btn.click();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(pinSet).toBe(true);
+    expect(root.textContent).toContain(t('pin.remove.title'));
+    await act(async () => {
+      input.value = '7a3k9z';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      btn.click();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(fake.calls.some((c) => c.method === 'RemovePIN' && c.args[0] === '7a3k9z')).toBe(true);
+    expect(pinSet).toBe(false);
+  });
+
+  it('hides Remove PIN when the mode is not portable', async () => {
+    app.set({ auth: { pin_set: true, elevated: true } as never });
+    fake.handlers.About = () => ({ version: '1', vltd_version: '1', protocol: 1, gui_protocol: 1, license: 'AGPL', source: 'x', mode: 'service' });
+    await show(<Security />);
     expect(root.textContent).not.toContain(t('pin.remove.title'));
   });
 });

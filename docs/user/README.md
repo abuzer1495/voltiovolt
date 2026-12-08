@@ -79,7 +79,7 @@ To run the wizard again, open the General screen and select "Start the setup wiz
 A PIN is optional. A PIN prevents other people at this computer from changing the shutdown settings.
 
 1. Without a PIN, all functions are available. Secret fields (the Telegram bot token, the SMTP password, the Google client secret) are always write-only: after you save a value, VoltioVolt shows only a hint. The Gmail OAuth refresh token is never shown.
-2. Set PIN ("PIN belirle") and Remove PIN ("PIN kaldır") are on the General screen. Remove PIN needs the current PIN.
+2. Set PIN ("PIN belirle") and Remove PIN ("PIN kaldır") are on the General screen. Remove PIN is also on the Security screen. Remove PIN needs the current PIN.
 3. With a PIN, the window starts locked. A locked window still shows the Dashboard. Settings, Secrets, CONTROL commands and the activation of a Shutdown Policy need the unlocked state.
 4. Session: after you unlock, the session stays open while you use the window. Only changes and your keyboard and mouse input count as use; the automatic updates of the values do not. After 10 minutes without use (setting `auth.session_idle_minutes`, 1 to 120) or after 8 hours, VoltioVolt locks again. The "Lock" ("Kilitle") button locks at once. In the wizard, a step that needs the PIN asks for it inside the wizard.
 5. Forgot PIN ("PIN'i unuttum"): on the lock screen, select "Forgot PIN", then type `RESET` and select "Reset PIN" ("PIN'i sıfırla"). This removes the PIN and deletes all saved passwords and tokens (Telegram, e-mail). The automatic shutdown becomes inactive. Your settings and your history stay. Set the Secrets and activate the Shutdown Policy again after a reset.

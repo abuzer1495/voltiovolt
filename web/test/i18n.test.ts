@@ -87,3 +87,71 @@ describe('error codes', () => {
     for (const c of codes) expect('err.' + c in EN && 'err.' + c in TR, c).toBe(true);
   });
 });
+
+describe('plural forms (tn)', () => {
+  it('uses the singular for one and the plural for other counts in English', async () => {
+    const { setLang, tn, t } = await import('../src/i18n');
+    setLang('en');
+    expect(tn('unit.n.minutes', 1)).toBe('1 minute');
+    expect(tn('unit.n.minutes', 2)).toBe('2 minutes');
+    expect(tn('unit.n.minutes', 0)).toBe('0 minutes');
+    expect(tn('unit.n.months', 1)).toBe('1 month');
+    expect(tn('unit.n.points', 1)).toBe('1 point');
+    expect(tn('unit.n.minutes', '')).toBe(' minutes');
+    expect(t('policy.upsoff.text', { delay: tn('unit.n.minutes', 1), restore: tn('unit.n.minutes', 1) })).not.toMatch(/\b1 minutes\b/);
+  });
+  it('uses the Turkish form (no plural after a number)', async () => {
+    const { setLang, tn } = await import('../src/i18n');
+    setLang('tr');
+    expect(tn('unit.n.minutes', 1)).toBe('1 dakika');
+    expect(tn('unit.n.minutes', 5)).toBe('5 dakika');
+    expect(tn('unit.n.months', 13)).toBe('13 ay');
+    setLang('en');
+  });
+  it('has the one and other form of each unit.n key in both languages', () => {
+    for (const d of [EN, TR]) {
+      const bases = new Set(Object.keys(d).filter((k) => k.startsWith('unit.n.')).map((k) => k.replace(/\.(one|other)$/, '')));
+      for (const b of bases) {
+        expect(d[b + '.one'], b).toContain('{n}');
+        expect(d[b + '.other'], b).toContain('{n}');
+      }
+    }
+  });
+});
+
+describe('audit log text', () => {
+  it('translates the actor, the action and the result and keeps unknown codes', async () => {
+    const { setLang } = await import('../src/i18n');
+    const { auditText } = await import('../src/screens/security');
+    setLang('en');
+    expect(auditText('actor', 'gui')).toBe('GUI');
+    expect(auditText('action', 'settings_set')).toBe('Setting changed');
+    expect(auditText('result', 'not verified')).toBe('Not confirmed');
+    expect(auditText('result', 'TEST_PASSED')).toBe('Test passed');
+    expect(auditText('action', 'new_future_action')).toBe('new_future_action');
+    setLang('tr');
+    expect(auditText('actor', 'system')).toBe('Sistem');
+    expect(auditText('action', 'pin_set')).toBe('PIN ayarlandı');
+    expect(auditText('result', 'failure')).toBe('Başarısız');
+    setLang('en');
+  });
+  it('has a text for each action and result that vltd writes to the audit log', () => {
+    // Snake case codes in the audit calls of the Go code. Some are keys or reasons of
+    // the details map, not actions or results.
+    const details = new Set(['block_until', 'failures_in_window', 'new_dek', 'no_send', 'wanted_on', 'window_seconds', 'confirmation text', 'not elevated', 'token format', 'vault locked']);
+    const root = join(__dirname, '..', '..', 'internal');
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.go') && !f.endsWith('_test.go'));
+    const codes = new Set<string>();
+    for (const f of files)
+      for (const line of readFileSync(join(root, f), 'utf8').split('\n'))
+        if (/\b[rR]ecord\((ctx|context)/.test(line)) for (const m of line.matchAll(/"([a-z]+_[a-z_]+|[a-z]+ [a-z]+)"/g)) codes.add(m[1]);
+    const missing: string[] = [];
+    for (const c of codes) {
+      if (details.has(c)) continue;
+      const slug = c.replace(/[^A-Za-z0-9_]+/g, '_');
+      if (!(('audit.a.' + slug) in EN || ('audit.r.' + slug) in EN || ('audit.actor.' + slug) in EN)) missing.push(c);
+    }
+    expect(codes.size).toBeGreaterThan(30);
+    expect(missing).toEqual([]);
+  });
+});

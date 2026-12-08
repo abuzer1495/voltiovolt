@@ -12,7 +12,7 @@ import { canActivate, FIELDS } from '../src/policyform';
 import { currentSim, Policy, PolicyForm } from '../src/screens/policy';
 import { Login, PinRules, SetPin } from '../src/screens/pin';
 import { Device, SCAN_TEXT } from '../src/screens/device';
-import { UNTIL_LOW_TEXT, UPSControl } from '../src/screens/ups';
+import { TEST_POLL_MS, testWatchMs, UNTIL_LOW_TEXT, UPSControl } from '../src/screens/ups';
 import { app } from '../src/state';
 import * as fake from './fakebridge';
 
@@ -395,6 +395,36 @@ describe('UPS Control screen', () => {
     await click(byText(t('ups.test.cancel')));
     expect(fake.calls.filter((x) => x.method === 'UPSBeeperSet')[0].args).toEqual([false]);
     expect(fake.calls.some((x) => x.method === 'UPSTestCancel')).toBe(true);
+  });
+  it('shows the new test result soon after the test ends', async () => {
+    await upsScreen(true);
+    expect(root.textContent).not.toContain('TEST_PASSED');
+    let done = false;
+    fake.handlers.UPSControlCapabilities = () => ({ connected: true, functions: all,
+      last_test: done ? { result: 'TEST_PASSED', start: '2026-11-10T10:00:00Z', end: '2026-11-10T10:00:10Z', ups_failed: false, battery_low: false, cancelled: false } : undefined });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await click(byText(t('ups.test.10s')));
+      await click(byText(t('ups.test.start')));
+      done = true; // the UPS ends the test
+      await act(async () => {
+        vi.advanceTimersByTime(TEST_POLL_MS + 10);
+        await Promise.resolve();
+      });
+      await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+      expect(root.textContent).toContain('TEST_PASSED');
+      const n = fake.calls.filter((c) => c.method === 'UPSControlCapabilities').length;
+      await act(async () => { vi.advanceTimersByTime(5 * TEST_POLL_MS); await Promise.resolve(); });
+      // The reads stop after the result has changed.
+      expect(fake.calls.filter((c) => c.method === 'UPSControlCapabilities').length).toBe(n);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('testWatchMs covers the test time', () => {
+    expect(testWatchMs('test.10s', 0)).toBe(90_000);
+    expect(testWatchMs('test.minutes', 2)).toBe(210_000);
+    expect(testWatchMs('beeper', 0)).toBe(0);
   });
   it('names the action in the result, not the protocol command', async () => {
     setLang('tr');

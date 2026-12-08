@@ -27,7 +27,9 @@ export function parseDemoHash(hash: string): DemoNav {
   const h = hash.replace(/^#\/?/, '').trim();
   if (!h) return {};
   if (h === 'simple' || h === 'expert') return { mode: h, route: 'dashboard' };
-  if (h === 'help') return { route: 'device', help: true };
+  // The help panels are on the Device screen. The Simple mode has no
+  // Device screen, so the help opens in the Expert mode (any start mode).
+  if (h === 'help') return { mode: 'expert', route: 'device', help: true };
   if (h === 'wizard') return { wizard: true };
   if (h.startsWith('wizard/')) {
     const step = h.slice('wizard/'.length) as Step;

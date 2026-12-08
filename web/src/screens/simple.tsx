@@ -15,6 +15,7 @@ import { History } from './history';
 import { ScaleChoice } from './scalechoice';
 import { batteryReason } from './battery';
 import { startWizard } from './wizard';
+import { eventTypeText } from './dashboard';
 
 export type Health = 'good' | 'attention' | 'problem';
 
@@ -76,8 +77,7 @@ const HEALTH_KIND: Record<Health, string> = { good: 'ok', attention: 'warn', pro
 
 /** plainEvent is one Event in plain language, for example "Power failure". */
 export function plainEvent(e: VltEvent): string {
-  const key = 'plain.' + e.type;
-  const title = t(key) === key ? e.type : t(key);
+  const title = eventTypeText(e.type);
   return e.data?.active === false ? t('plain.ended', { title }) : title;
 }
 

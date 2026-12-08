@@ -7,7 +7,7 @@ import { api, errorCode, type DeviceStatus, type Line, type ScanResult, type Ser
 import { Confirm, errText, isWindows } from '../components';
 import { HelpLine } from '../help';
 import { BatteryReplace } from './battery';
-import { DASH, time } from '../format';
+import { DASH, num, time } from '../format';
 import { t } from '../i18n';
 import { app } from '../state';
 import { useStore } from '../store';
@@ -15,14 +15,53 @@ import { useStore } from '../store';
 export const SCAN_TEXT = 'SCAN PORTS';
 const LINES: Line[] = ['unchanged', 'on', 'off'];
 
+/** Units of the rating and model fields (internal/dialect Quantity types). */
+const UNITS: Record<string, string> = {
+  Voltage: 'V', BatteryVoltage: 'V', NominalInput: 'V', NominalOutput: 'V', Current: 'A', Frequency: 'Hz', PowerFactor: '%', RatedVA: 'VA',
+};
+
+type Quantity = { Value: number; Valid: boolean; Raw?: string };
+
+function isQuantity(v: unknown): v is Quantity {
+  return typeof v === 'object' && v !== null && 'Valid' in v && 'Value' in v;
+}
+
+/** kvRows formats a profile object (rating, information, model data,
+ * firmware): a quantity is its number and unit, or DASH when it is not
+ * valid; a field "XValid" or "XOK" hides X when it is false and is not
+ * shown itself. Labels use the device.f.* texts. */
+export function kvRows(obj: Record<string, unknown>): [string, string][] {
+  const rows: [string, string][] = [];
+  for (const [k, v] of Object.entries(obj)) {
+    if (/(Valid|OK)$/.test(k) && typeof v === 'boolean') continue;
+    const flag = obj[k + 'Valid'] ?? obj[k + 'OK'];
+    let text: string;
+    if (flag === false || v === null || v === undefined || v === '') {
+      text = DASH;
+    } else if (isQuantity(v)) {
+      text = v.Valid ? num(v.Value, 2) + (UNITS[k] ? ' ' + UNITS[k] : '') : DASH;
+    } else if (typeof v === 'number') {
+      text = num(v, 2) + (UNITS[k] ? ' ' + UNITS[k] : '');
+    } else if (typeof v === 'object') {
+      text = JSON.stringify(v);
+    } else {
+      text = String(v);
+    }
+    const key = 'device.f.' + k;
+    const label = t(key);
+    rows.push([label === key ? k : label, text]);
+  }
+  return rows;
+}
+
 function KV({ obj }: { obj?: Record<string, unknown> }) {
   if (!obj) return <p>{DASH}</p>;
   return (
     <dl class="kv">
-      {Object.entries(obj).map(([k, v]) => (
+      {kvRows(obj).map(([k, v]) => (
         <div>
           <dt>{k}</dt>
-          <dd>{v === null || v === undefined || v === '' ? DASH : typeof v === 'object' ? JSON.stringify(v) : String(v)}</dd>
+          <dd>{v}</dd>
         </div>
       ))}
     </dl>

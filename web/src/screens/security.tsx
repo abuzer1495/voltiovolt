@@ -7,6 +7,7 @@ import { DASH, time } from '../format';
 import { t } from '../i18n';
 import { app } from '../state';
 import { useStore } from '../store';
+import { vaultReasonSlug } from '../vaultreason';
 import { SetPin } from './pin';
 
 export const RESET_TEXT = 'RESET VAULT';
@@ -18,6 +19,13 @@ const VAULT_KIND: Record<string, 'ok' | 'warn' | 'crit' | 'info'> = {
   locked: 'crit',
   'not configured': 'warn',
 };
+
+/** vaultReason returns the Vault reason in the current language. */
+export function vaultReason(reason: string | undefined): string {
+  if (!reason) return DASH;
+  const slug = vaultReasonSlug(reason);
+  return slug ? t('vault.reasonText.' + slug) : reason;
+}
 
 export function VaultView({ st }: { st: SystemStatus | null }) {
   const v = st?.vault;
@@ -31,7 +39,7 @@ export function VaultView({ st }: { st: SystemStatus | null }) {
           <p>
             <Badge kind={VAULT_KIND[v.state] ?? 'info'} icon={v.state === 'available' ? '✓' : '⚠'} text={t('vault.state.' + v.state)} />
           </p>
-          <p>{t('vault.reason', { reason: v.reason || DASH })}</p>
+          <p>{t('vault.reason', { reason: vaultReason(v.reason) })}</p>
           {v.key_mode ? <p>{t('vault.keymode', { mode: v.key_mode })}</p> : null}
           {v.state === 'reduced protection' ? (
             <p class="banner banner-warn" role="note">

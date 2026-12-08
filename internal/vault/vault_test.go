@@ -378,3 +378,20 @@ func (v *Vault) useDEKForTest(dek []byte) error {
 	v.aead = aead
 	return err
 }
+
+func TestIsDPAPIBlob(t *testing.T) {
+	blob := append(append([]byte(nil), dpapiProvider...), make([]byte, 100)...)
+	if !isDPAPIBlob(blob) {
+		t.Fatal("DPAPI blob not found")
+	}
+	// The blob of VoltioVolt.exe under Wine 10 (vault.dek, 178 bytes).
+	wine := append([]byte{1, 0, 0, 0}, []byte("Wine Crypt32 ok\x00\x01\x00\x00\x00Wine Cry")...)
+	if !isDPAPIBlob(wine) {
+		t.Fatal("Wine DPAPI blob not found")
+	}
+	for _, b := range [][]byte{nil, make([]byte, DEKSize), dpapiProvider[:10], append([]byte{2}, dpapiProvider[1:]...)} {
+		if isDPAPIBlob(b) {
+			t.Fatalf("%x is a DPAPI blob", b)
+		}
+	}
+}

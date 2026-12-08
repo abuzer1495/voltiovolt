@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/abuzer1495/voltiovolt/internal/audit"
@@ -111,4 +112,25 @@ func ReadyTouch(path string) {
 		return
 	}
 	_ = os.WriteFile(path, []byte("ready\n"), 0o600)
+}
+
+// Routes are the screens of the main window (web/src/app.tsx routes).
+var Routes = []string{"dashboard", "device", "ups", "history", "events", "policy", "notifications", "security", "general"}
+
+// WizardSteps are the wizard steps (web/src/screens/wizard.tsx STEPS).
+var WizardSteps = []string{"pin", "port", "scan", "values", "policy", "telegram", "email", "email2", "modem", "interface", "summary"}
+
+// ValidScreen reports whether screen is a value of --demo-screen: a
+// route, "simple", "expert", "help", "wizard" or "wizard/<step>". An
+// empty value is the dashboard.
+func ValidScreen(screen string) bool {
+	h := Hash(screen)
+	switch h {
+	case "simple", "expert", "help", "wizard":
+		return true
+	}
+	if step, ok := strings.CutPrefix(h, "wizard/"); ok {
+		return slices.Contains(WizardSteps, step)
+	}
+	return slices.Contains(Routes, h)
 }

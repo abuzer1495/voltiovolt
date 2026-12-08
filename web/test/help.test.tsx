@@ -3,6 +3,7 @@
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import tr from '../i18n/tr.json';
 import { setLang, t } from '../src/i18n';
 import { HELP_HOSTS, HELP_LINKS, HelpLine, isOfficialHelpURL } from '../src/help';
 import { Device } from '../src/screens/device';
@@ -94,7 +95,9 @@ describe('exact Owner help texts (EN)', () => {
     expect(t('help.pin')).toBe(
       'A PIN prevents other people at this computer from changing the shutdown settings.',
     );
-    expect(t('help.telegram.token.example')).toBe('123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ');
+    // GUI review: the example is marked as an example in each language.
+    expect(t('help.telegram.token.example')).toBe('e.g. 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ');
+    expect((tr as Record<string, string>)['help.telegram.token.example']).toBe('örn. 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ');
     expect(t('help.serial.example')).toBe('COM3');
     expect(t('help.serial.example.linux')).toBe('/dev/ttyUSB0');
     expect(t('help.email.server.example')).toBe('smtp.example.com');

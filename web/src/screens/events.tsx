@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, errorCode, type VltEvent } from '../api';
 import { errText } from '../components';
 import { t } from '../i18n';
-import { EventTable } from './dashboard';
+import { EventTable, eventTypeText } from './dashboard';
 
 export const PAGE = 50;
 
@@ -50,7 +50,7 @@ export function Events() {
         <label for="ev-type">{t('event.type')}</label>
         <select id="ev-type" value={type} onChange={(e) => setType((e.target as HTMLSelectElement).value)}>
           <option value="">{t('common.all')}</option>
-          {types.map((x) => <option value={x}>{x}</option>)}
+          {types.map((x) => <option value={x}>{eventTypeText(x)}</option>)}
         </select>
         <label class="check" for="ev-demo">
           <input id="ev-demo" type="checkbox" checked={showDemo} onChange={(e) => setShowDemo((e.target as HTMLInputElement).checked)} />

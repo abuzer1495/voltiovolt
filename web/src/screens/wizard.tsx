@@ -16,6 +16,7 @@ import { BatteryDateField } from './battery';
 import { Ports } from './device';
 import { Login, SetPin } from './pin';
 import { ModeChoice } from './simple';
+import { LanguageChoice } from './general';
 import { ScaleChoice } from './scalechoice';
 import { ui } from '../mode';
 
@@ -456,6 +457,7 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
         <section class="card" aria-labelledby="wiz-ui">
           <h3 id="wiz-ui">{t('wizard.step.interface')}</h3>
           <p>{t('wizard.interface.intro')}</p>
+          <LanguageChoice name="wiz-ui-lang" />
           <ModeChoice name="wiz-ui-mode" />
           <ScaleChoice id="wiz-ui-scale" />
         </section>

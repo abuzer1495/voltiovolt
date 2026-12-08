@@ -132,7 +132,7 @@ export function AuditLog() {
               <td>{time(r.ts)}</td>
               <td>{auditText('actor', r.actor)}</td>
               <td>{auditText('action', r.action)}</td>
-              <td>{r.target || DASH}</td>
+              <td title={r.target || undefined}>{r.target ? auditTarget(r.target) : DASH}</td>
               <td>{auditText('result', r.result)}</td>
             </tr>
           ))}
@@ -141,6 +141,21 @@ export function AuditLog() {
       <button type="button" disabled={done} onClick={() => void load(next, false)}>{t(done ? 'audit.end' : 'audit.more')}</button>
     </section>
   );
+}
+
+/**
+ * auditTarget returns the translated name of an audit target: a part of
+ * VLT (vault, pin, policy), a setting key (ui.language), a UPS function
+ * (test.10s) or a channel (desktop). A policy setting uses the name of
+ * the policy field. An unknown target (for example a Secret ID or a
+ * Telegram chat) shows as the raw value. The table shows the raw value
+ * as the tooltip.
+ */
+export function auditTarget(code: string): string {
+  const slug = code.replace(/[^A-Za-z0-9_]+/g, '_');
+  if (has('audit.t.' + slug)) return t('audit.t.' + slug);
+  if (code.startsWith('policy.') && has('policy.f.' + code.slice(7))) return t('policy.f.' + code.slice(7));
+  return code;
 }
 
 /**

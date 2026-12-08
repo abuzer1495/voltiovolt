@@ -29,6 +29,22 @@ func TestHashAndNavJS(t *testing.T) {
 	}
 }
 
+// The window runtime is ready after the front end has mounted. A hash
+// change alone does not open the wizard, so the script must call the
+// front end hook after it has set the flag and the hash.
+func TestNavJSAppliesAfterMount(t *testing.T) {
+	js := NavJS("wizard/interface")
+	flag := strings.Index(js, "window.__VLT_DEMO_NAV__=true")
+	hash := strings.Index(js, `window.location.hash="#wizard/interface"`)
+	call := strings.Index(js, "window.applyVltDemoNav()")
+	if flag < 0 || hash < 0 || call < 0 || call < flag || call < hash {
+		t.Fatalf("js %s", js)
+	}
+	if !strings.Contains(js, `typeof window.applyVltDemoNav==="function"`) {
+		t.Fatalf("call is not guarded: %s", js)
+	}
+}
+
 func TestPrepareDirAndApplySettings(t *testing.T) {
 	dir := t.TempDir()
 	if err := PrepareDir(dir); err != nil {

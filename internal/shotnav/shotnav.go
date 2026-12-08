@@ -92,13 +92,18 @@ func Hash(screen string) string {
 }
 
 // NavJS is the script the test-build window runs after it is ready.
+// WindowRuntimeReady normally comes after the front end has mounted, so
+// the script also calls window.applyVltDemoNav: the front end reads the
+// flag only once when it mounts, and a hash change alone opens a route but
+// not the wizard or the help.
 func NavJS(screen string) string {
 	h := Hash(screen)
 	help := "false"
 	if h == "help" {
 		help = "true"
 	}
-	return fmt.Sprintf(`window.__VLT_DEMO_NAV__=true;window.__VLT_DEMO_HELP__=%s;window.location.hash=%q;`, help, "#"+h)
+	return fmt.Sprintf(`window.__VLT_DEMO_NAV__=true;window.__VLT_DEMO_HELP__=%s;window.location.hash=%q;`+
+		`if(typeof window.applyVltDemoNav==="function"){window.applyVltDemoNav();}`, help, "#"+h)
 }
 
 // ReadyTouch writes the ready file for the capture script.

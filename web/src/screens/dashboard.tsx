@@ -3,7 +3,7 @@
 import type { StatusPush, VltEvent } from '../api';
 import { Badge } from '../components';
 import { DASH, time, value } from '../format';
-import { t } from '../i18n';
+import { has, t } from '../i18n';
 import { app } from '../state';
 import { useStore } from '../store';
 
@@ -111,6 +111,14 @@ export function eventTypeText(type: string): string {
   return s === key ? type : s;
 }
 
+/** eventTypeTip is the tooltip of an Event type: a short description in
+ * plain language (event.type.d.* keys). It never shows the raw code. An
+ * unknown type has no tooltip. */
+export function eventTypeTip(type: string): string | undefined {
+  const key = 'event.type.d.' + type;
+  return has(key) ? t(key) : undefined;
+}
+
 export function EventRow({ e }: { e: VltEvent }) {
   const active = e.data?.active;
   return (
@@ -119,7 +127,7 @@ export function EventRow({ e }: { e: VltEvent }) {
       <td>
         <span aria-hidden="true">{sevIcon(e.severity)}</span> {t('sev.' + e.severity)}
       </td>
-      <td>{eventTypeText(e.type)}{e.demo || e.data?.demo ? ' (' + t('event.demo') + ')' : ''}</td>
+      <td title={eventTypeTip(e.type)}>{eventTypeText(e.type)}{e.demo || e.data?.demo ? ' (' + t('event.demo') + ')' : ''}</td>
       <td>{active === true ? t('event.active') : active === false ? t('event.cleared') : DASH}</td>
     </tr>
   );
@@ -133,7 +141,7 @@ export function EventTable({ list, caption }: { list: VltEvent[]; caption: strin
         <tr>
           <th scope="col">{t('event.time')}</th>
           <th scope="col">{t('event.severity')}</th>
-          <th scope="col">{t('event.type')}</th>
+          <th scope="col" title={t('event.type.tip')}>{t('event.type')}</th>
           <th scope="col">{t('event.state')}</th>
         </tr>
       </thead>

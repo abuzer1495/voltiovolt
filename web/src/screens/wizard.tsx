@@ -2,7 +2,7 @@
 // First-run wizard (VLT-IS-007 TASK 03-00-00-008). Starts when no PIN is
 // set. The user can also start it from the General screen.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { api, errorCode, type PolicyInfo, type SimResult } from '../api';
+import { api, errorCode, type PolicyInfo, type SimResult, type StatusPush } from '../api';
 import { Confirm, errText } from '../components';
 import { useModal } from '../dialog';
 import { DASH } from '../format';
@@ -11,7 +11,7 @@ import { t } from '../i18n';
 import { canActivate, FIELDS } from '../policyform';
 import { app, refreshAuth, refreshPolicy } from '../state';
 import { createStore, useStore } from '../store';
-import { ModeView, Values, modeOf } from './dashboard';
+import { ModeView, Values, liveValues, modeOf } from './dashboard';
 import { BatteryDateField } from './battery';
 import { Ports } from './device';
 import { Login, SetPin } from './pin';
@@ -326,6 +326,27 @@ function EmailAccountStep({ elevated, onSaved }: { elevated: boolean; onSaved: (
   );
 }
 
+/**
+ * VALUES_WAIT_MS is the longest time that the "Live values" step shows
+ * the loading text. After it, the step shows the state ("No data") and
+ * the wait note, as before.
+ */
+export const VALUES_WAIT_MS = 15_000;
+
+/**
+ * valuesLoading reports whether the "Live values" step shows the loading
+ * text: no live value yet, the wait time is not over, and the
+ * communication is not lost. The values include the temperature when
+ * the UPS sends it (Q1).
+ */
+export function valuesLoading(st: StatusPush | null, waitOver: boolean): boolean {
+  if (waitOver) return false;
+  if (Object.keys(liveValues(st)).length > 0) return false;
+  // No status yet, vltd looks for the UPS, or the UPS is found and the
+  // first sample has not come. A lost communication shows at once.
+  return !st || modeOf(st) === 'unknown' || (st.device?.state === 'connected' && !st.ups?.comm_lost);
+}
+
 export function Wizard({ first = false, portable = false, startAt, onDone }: { first?: boolean; portable?: boolean; startAt?: Step; onDone?: () => void }) {
   const s = useStore(app);
   const uiMode = useStore(ui).mode;
@@ -335,6 +356,13 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
   const [res, setRes] = useState<WizardResult>({ ...EMPTY, pin: !!s.auth?.pin_set });
   const [modem, setModem] = useState<'yes' | 'no' | ''>('');
   const [portName, setPortName] = useState('');
+  const [valuesWaitOver, setValuesWaitOver] = useState(false);
+  useEffect(() => {
+    if (step !== 'values') return;
+    setValuesWaitOver(false);
+    const id = setTimeout(() => setValuesWaitOver(true), VALUES_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [step]);
   const pinOptional = portable;
   // Steps that change Settings need the elevated state (OD-51).
   const needPIN = !!s.auth?.pin_set && !elevated && (step === 'port' || step === 'scan' || step === 'policy' || step === 'telegram' || step === 'email' || step === 'email2');
@@ -467,9 +495,15 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
         <section class="card" aria-labelledby="wiz-val">
           <h3 id="wiz-val">{t('wizard.step.values')}</h3>
           <p>{t('wizard.values.intro')}</p>
-          <ModeView mode={modeOf(s.status)} />
-          <Values s={s.status} />
-          {s.status?.device?.state !== 'connected' ? <p class="note">{t('wizard.values.wait')}</p> : null}
+          {valuesLoading(s.status, valuesWaitOver) ? (
+            <p role="status" aria-live="polite" class="note">{t('wizard.values.loading')}</p>
+          ) : (
+            <>
+              <ModeView mode={modeOf(s.status)} />
+              <Values s={s.status} />
+              {s.status?.device?.state !== 'connected' ? <p class="note">{t('wizard.values.wait')}</p> : null}
+            </>
+          )}
           <BatteryDateField elevated={elevated} />
         </section>
       ) : null}

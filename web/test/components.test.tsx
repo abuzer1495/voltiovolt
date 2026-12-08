@@ -2,6 +2,8 @@
 // Front-end component tests (TASK 03-00-00-008 step 4): PIN screen,
 // countdown banner, policy form ranges, activation button rule. The
 // bridge is a fake: no Wails runtime, no vltd.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -224,6 +226,32 @@ describe('activation button rule', () => {
     await click(b);
     expect(fake.calls.map((c) => c.method)).not.toContain('ActivatePolicy');
     expect(root.textContent).toContain(t('policy.activate.confirm'));
+  });
+  it('the button is off while the edit form has an unsaved change', async () => {
+    await policyScreen(pol({ last_simulation: passed('v1abcdef0123456789') }), true);
+    expect(byText(t('policy.activate')).disabled).toBe(false);
+    await click(byText(t('policy.edit')));
+    await type('#pf-countdown_seconds', '120');
+    expect(byText(t('policy.activate')).disabled).toBe(true);
+    expect(root.textContent).toContain(t('policy.activate.rule'));
+  });
+  it('the button is off after a save makes a new version without a Simulation', async () => {
+    const p = pol({ last_simulation: passed('v1abcdef0123456789') });
+    const np = pol({ version: 'v2bbbbbbbbbbbbbbbb', last_simulation: passed('v1abcdef0123456789') });
+    fake.handlers.SetPolicy = () => np;
+    await policyScreen(p, true);
+    await click(byText(t('policy.edit')));
+    await type('#pf-countdown_seconds', '120');
+    fake.handlers.Policy = () => np;
+    await submit();
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(root.querySelector('#sim-title')).toBeNull();
+    expect(byText(t('policy.activate')).disabled).toBe(true);
+    expect(root.textContent).toContain(t('policy.activate.rule'));
+  });
+  it('a disabled primary button does not look enabled (also on Linux)', () => {
+    const css = readFileSync(join(__dirname, '../src/styles.css'), 'utf8');
+    expect(css).toMatch(/html\[data-os\] button\.primary:disabled \{[^}]*background: var\(--bg\)/);
   });
   it('the button is off when locked', async () => {
     await policyScreen(pol({ last_simulation: passed('v1abcdef0123456789') }), false);

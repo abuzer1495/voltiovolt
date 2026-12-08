@@ -7,7 +7,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, errorCode, type StatusPush } from '../api';
 import { errText } from '../components';
 import { HelpLine } from '../help';
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 
 export const INSTALLED_ON = 'battery.installed_on';
 export const REPLACE_AFTER = 'battery.replace_after_months';
@@ -27,7 +27,7 @@ export function today(now = new Date()): string {
 export function batteryReason(b: NonNullable<StatusPush['ups']['battery']> | undefined): string {
   const r = b?.reasons?.[0];
   if (r === 'test_failed') return t('health.battery_replace.test_failed');
-  if (r === 'age') return t('health.battery_replace.age', { age: b?.age_months ?? 0, limit: b?.replace_after_months ?? REPLACE_DEFAULT });
+  if (r === 'age') return t('health.battery_replace.age', { age: tn('unit.n.months', b?.age_months ?? 0), limit: tn('unit.n.months', b?.replace_after_months ?? REPLACE_DEFAULT) });
   return '';
 }
 

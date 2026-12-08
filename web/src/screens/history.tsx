@@ -11,7 +11,7 @@ import uPlot from 'uplot';
 import { api, errorCode, type Series } from '../api';
 import { errText } from '../components';
 import { DASH, num, time } from '../format';
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 import { view } from '../state';
 import { scale } from '../scale';
 import { useStore } from '../store';
@@ -252,7 +252,7 @@ function Chart({ def, series, vis, onVisible }: {
       <details>
         <summary>{t('hist.table')}</summary>
         <table class="table">
-          <caption>{t('hist.table.caption', { title: t(def.title), n: idx.length, total: data[0].length })}</caption>
+          <caption>{t('hist.table.caption', { title: t(def.title), n: idx.length, total: tn('unit.n.points', data[0].length) })}</caption>
           <thead>
             <tr>
               <th scope="col">{t('event.time')}</th>

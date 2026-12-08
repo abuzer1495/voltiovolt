@@ -59,6 +59,11 @@ export function tn(key: string, n: number | string): string {
   return t(has ? k : key + '.other', { n: String(n) });
 }
 
+/** has tells if key has a text in the current language or in English. */
+export function has(key: string): boolean {
+  return dictionaries[current][key] !== undefined || dictionaries.en[key] !== undefined;
+}
+
 /** useLang renders the component again after a language change. */
 export function useLang(): Lang {
   const [, setN] = useState(0);

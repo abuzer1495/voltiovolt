@@ -371,6 +371,16 @@ describe('UPS Control screen', () => {
     expect(fake.calls.filter((x) => x.method === 'UPSBeeperSet')[0].args).toEqual([false]);
     expect(fake.calls.some((x) => x.method === 'UPSTestCancel')).toBe(true);
   });
+  it('names the action in the result, not the protocol command', async () => {
+    setLang('tr');
+    await upsScreen(true);
+    await click(byText(t('ups.beeper.on')));
+    const msg = root.querySelector('.msg')?.textContent ?? '';
+    expect(msg).toContain(t('ups.beeper.on'));
+    expect(msg).toContain('UPS durumu');
+    expect(msg).not.toMatch(/\bQ\b/);
+    setLang('en');
+  });
   it('shows the last test result and its time', async () => {
     await upsScreen(true, all, { result: 'TEST_FAILED', start: '2026-11-10T10:00:00Z', end: '2026-11-10T10:00:10Z', ups_failed: false, battery_low: true, cancelled: false });
     expect(root.textContent).toContain('TEST_FAILED');

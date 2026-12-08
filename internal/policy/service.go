@@ -403,6 +403,9 @@ func (s *Service) Cancel(ctx context.Context, actor string) error {
 // new goroutine (async), because Tick runs also in the Poller goroutine.
 func (s *Service) SetUPSOff(u UPSOff) { s.eng.SetUPSOff(u, true) }
 
+// Active reports whether the policy engine is active.
+func (s *Service) Active() bool { return s.eng.Active() }
+
 // Countdown returns the countdown state (shutdown.status).
 func (s *Service) Countdown() Countdown { return s.eng.Countdown(s.clock.Now()) }
 

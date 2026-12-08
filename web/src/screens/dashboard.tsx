@@ -83,6 +83,15 @@ export function sevIcon(sev: string): string {
   return sev === 'CRITICAL' ? '⛔' : sev === 'WARNING' ? '⚠' : 'ℹ';
 }
 
+/** eventTypeText is the plain-language name of an Event type (plain.*
+ * keys), for example "Power failure: on battery" for ON_BATTERY. An
+ * unknown type shows the code. */
+export function eventTypeText(type: string): string {
+  const key = 'plain.' + type;
+  const s = t(key);
+  return s === key ? type : s;
+}
+
 export function EventRow({ e }: { e: VltEvent }) {
   const active = e.data?.active;
   return (
@@ -91,7 +100,7 @@ export function EventRow({ e }: { e: VltEvent }) {
       <td>
         <span aria-hidden="true">{sevIcon(e.severity)}</span> {t('sev.' + e.severity)}
       </td>
-      <td>{e.type}{e.demo || e.data?.demo ? ' (' + t('event.demo') + ')' : ''}</td>
+      <td title={e.type}>{eventTypeText(e.type)}{e.demo || e.data?.demo ? ' (' + t('event.demo') + ')' : ''}</td>
       <td>{active === true ? t('event.active') : active === false ? t('event.cleared') : DASH}</td>
     </tr>
   );

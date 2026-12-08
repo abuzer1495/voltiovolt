@@ -10,10 +10,13 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/abuzer1495/voltiovolt/internal/audit"
 	"github.com/abuzer1495/voltiovolt/internal/device"
+	"github.com/abuzer1495/voltiovolt/internal/dialect"
 	"github.com/abuzer1495/voltiovolt/internal/engine"
 	"github.com/abuzer1495/voltiovolt/internal/ipc"
 	"github.com/abuzer1495/voltiovolt/internal/ipc/client/typed"
@@ -32,7 +35,7 @@ const SelfTestConnectionResult = "self-test-connection-result.txt"
 
 // SelfTestOpts are the checks of SelfTestConnection.
 type SelfTestOpts struct {
-	// ExpectDialect is "megatec" or "voltronic". Empty: "megatec".
+	// ExpectDialect is "megatec", "voltronic-qs" or "voltronic". Empty: "megatec".
 	ExpectDialect string
 	// ExpectEvent, when not empty, is an Event type to wait for (for
 	// example "ON_BATTERY").
@@ -209,4 +212,22 @@ func waitFor(ctx context.Context, what string, f func() error) error {
 		case <-time.After(200 * time.Millisecond):
 		}
 	}
+}
+
+// testDialects are the values of --expect-dialect: the Dialects that
+// vlt-simulator can play.
+var testDialects = []dialect.Dialect{dialect.DialectMegatec, dialect.DialectVoltronicQS, dialect.DialectVoltronic}
+
+// dialectChoices is the help text of --expect-dialect.
+func dialectChoices() string {
+	n := make([]string, len(testDialects))
+	for i, d := range testDialects {
+		n[i] = string(d)
+	}
+	return strings.Join(n[:len(n)-1], ", ") + " or " + n[len(n)-1]
+}
+
+// validDialect reports whether s is a value of --expect-dialect.
+func validDialect(s string) bool {
+	return slices.Contains(testDialects, dialect.Dialect(s))
 }

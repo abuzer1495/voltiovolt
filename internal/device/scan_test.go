@@ -36,6 +36,9 @@ func TestScanOnlyMarkedPorts(t *testing.T) {
 			if name == "COM6" {
 				return busy
 			}
+			if name == "COM4" { // no response: the timeout is the expected result
+				return sims[name].StreamTransport(silentOpts)
+			}
 			return sims[name].StreamTransport(testOpts)
 		},
 	}

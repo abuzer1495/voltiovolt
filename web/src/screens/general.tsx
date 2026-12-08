@@ -19,6 +19,7 @@ export function General() {
   const [about, setAbout] = useState<AboutInfo | null>(null);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const auth = useStore(app).auth;
+  const [pinRemoved, setPinRemoved] = useState(false);
   const [logon, setLogon] = useState(false);
   useEffect(() => {
     void api.about().then(async (a) => {
@@ -68,9 +69,9 @@ export function General() {
       {about?.mode === 'portable' && !auth?.pin_set ? (
         <SetPin nested onDone={() => refreshAuth()} />
       ) : null}
-      {about?.mode === 'portable' && auth?.pin_set ? (
+      {about?.mode === 'portable' && (auth?.pin_set || pinRemoved) ? (
         <section class="card" aria-labelledby="pin-title">
-          <RemovePin />
+          <RemovePin onDone={() => setPinRemoved(true)} />
         </section>
       ) : null}
       <section class="card" aria-labelledby="wiz-title">
@@ -107,11 +108,18 @@ export function General() {
   );
 }
 
-/** RemovePin removes the PIN after the current PIN (General and Security screens, portable mode). */
-export function RemovePin() {
+/**
+ * RemovePin removes the PIN after the current PIN (General and Security
+ * screens, portable mode). After the removal it shows only the success
+ * message. The parent keeps the section visible with onDone, because
+ * auth.pin_set is then false. The header lock state changes at once:
+ * without a PIN there is no lock.
+ */
+export function RemovePin({ onDone }: { onDone?: () => void } = {}) {
   const [pin, setPin] = useState('');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   async function submit(e: Event) {
     e.preventDefault();
     const value = fieldValue(e, 'rm-pin');
@@ -122,12 +130,26 @@ export function RemovePin() {
       await api.removePIN(value);
       setPin('');
       setMsg({ kind: 'ok', text: t('pin.remove.done') });
+      setDone(true);
+      onDone?.();
+      // The PIN is removed: the header shows no lock at once. Without a PIN
+      // vltd gives all functions (elevated). refreshAuth then reads the state.
+      const a = app.get().auth;
+      if (a) app.set({ auth: { ...a, pin_set: false, elevated: true, block_until: undefined } });
       refreshAuth();
     } catch (err) {
       setMsg({ kind: 'error', text: errText(errorCode(err)) });
     } finally {
       setBusy(false);
     }
+  }
+  if (done) {
+    return (
+      <>
+        <h3 id="pin-title">{t('pin.remove.title')}</h3>
+        <p role="status" class="msg msg-ok">{t('pin.remove.done')}</p>
+      </>
+    );
   }
   return (
     <>

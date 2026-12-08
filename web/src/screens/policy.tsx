@@ -256,10 +256,10 @@ export function Policy() {
             <div class="row">
               <button type="button" disabled={!elevated || p.fallback || busy} onClick={() => { setEdit(!edit); setDirty(false); }} aria-expanded={edit}>{t('policy.edit')}</button>
               <button type="button" disabled={!elevated || busy} onClick={() => void run(async () => setSim(await api.simulate()))}>{t('policy.simulate')}</button>
-              <button type="button" class="primary" disabled={!canActivate(p, elevated) || busy} onClick={() => setAsk('activate')}>{t('policy.activate')}</button>
+              <button type="button" class="primary" disabled={!canActivate(p, elevated) || dirty || busy} onClick={() => setAsk('activate')}>{t('policy.activate')}</button>
               <button type="button" disabled={!elevated || p.fallback || !p.active || busy} onClick={() => setAsk('deactivate')}>{t('policy.deactivate')}</button>
             </div>
-            {!canActivate(p, elevated) && elevated && !p.active && !p.fallback ? <p class="small">{t('policy.activate.rule')}</p> : null}
+            {(!canActivate(p, elevated) || dirty) && elevated && !p.active && !p.fallback ? <p class="small">{t('policy.activate.rule')}</p> : null}
             {p.os_shutdown && !p.os_shutdown.pass ? <p role="alert" class="msg msg-error">{t('sim.os_shutdown.error')}</p> : null}
             {ask === 'activate' ? (
               <Confirm text={t('policy.activate.confirm')} confirmLabel={t('policy.activate')}

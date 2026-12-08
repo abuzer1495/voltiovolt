@@ -346,6 +346,9 @@ button.link { height: auto; padding: 0; border: 0; background: none; color: var(
 html[data-os="linux"] { --font: system-ui, "Noto Sans", sans-serif; }
 html[data-os="linux"] ::selection { background: Highlight; color: HighlightText; }
 html[data-os="linux"] button.primary { background: Highlight; color: HighlightText; border-color: Highlight; }
+/* A disabled primary button (for example Activate) must not look
+   enabled. This rule is more specific than the Linux accent rule. */
+html button.primary:disabled, html[data-os] button.primary:disabled { color: var(--muted); background: var(--bg); border-color: var(--border); border-style: dashed; }
 
 /* VLT-IS-012 TASK 03-00-00-001 (R-13, R-14, R-15). */
 /* Step 1: while a modal dialog is open, the page behind it does not

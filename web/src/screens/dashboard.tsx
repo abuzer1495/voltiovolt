@@ -62,20 +62,37 @@ const ROWS: { key: string; name: string; digits: number; note?: string }[] = [
   { key: 'dash.temperature', name: 'ups.temperature', digits: 1 },
 ];
 
+/**
+ * liveValues returns the measurements of a status push. While the
+ * communication with the UPS is lost, the last values are not current:
+ * none are returned (GUI row 12).
+ */
+export function liveValues(s: StatusPush | null): StatusPush['measurements'] {
+  if (!s || modeOf(s) === 'comm_lost') return {};
+  return s.measurements ?? {};
+}
+
 export function Values({ s }: { s: StatusPush | null }) {
-  const m = s?.measurements ?? {};
+  const m = liveValues(s);
   return (
-    <dl class="values">
-      {ROWS.map((r) => (
-        <div class="value">
-          <dt>{t(r.key)}</dt>
-          <dd>
-            {value(m[r.name], r.digits, r.name === 'battery.runtime' ? t('unit.min') : undefined)}
-            {r.note && m[r.name] ? <span class="small"> ({t(r.note)})</span> : null}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      {s && modeOf(s) === 'comm_lost' ? (
+        <p class="small stale" role="note">
+          {t('dash.stale')}
+        </p>
+      ) : null}
+      <dl class="values">
+        {ROWS.map((r) => (
+          <div class="value">
+            <dt>{t(r.key)}</dt>
+            <dd>
+              {value(m[r.name], r.digits, r.name === 'battery.runtime' ? t('unit.min') : undefined)}
+              {r.note && m[r.name] ? <span class="small"> ({t(r.note)})</span> : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 

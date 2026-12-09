@@ -166,6 +166,8 @@
   "dash.runtime": "Kalan süre",
   "dash.temperature": "Sıcaklık",
   "dash.values": "Değerler",
+  "dash.alarm.problem": "Sorun: hemen ilgilenin",
+  "dash.alarm.attention": "Dikkat",
   "dash.stale": "UPS ile iletişim yok: güncel değer yok.",
   "demo.shutdown": "Demo: bilgisayar şimdi kapanırdı.",
   "device.allowed_ports": "\"Otomatik\" için seri portlar (virgülle ayırın; boş: seri port yok)",

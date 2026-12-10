@@ -12,6 +12,9 @@ import (
 
 const demoToolsEnabled = false
 
+// instanceID is the single instance name of production builds.
+const instanceID = "com.voltiovolt.app"
+
 func prepareDemo(string, demoOpts) error {
 	return fmt.Errorf("demo capture flags are not available in a production build")
 }

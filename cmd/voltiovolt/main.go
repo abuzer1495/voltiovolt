@@ -182,7 +182,56 @@ func startEngine(dir string, log *slog.Logger, closer io.Closer, listen func() (
 	return d, nil
 }
 
+// secondInstanceExit is the exit code when VoltioVolt runs already: this
+// start shows the window of the running VoltioVolt and stops.
+const secondInstanceExit = 3
+
+// singleInstance is the single instance option of the application.
+func singleInstance() *application.SingleInstanceOptions {
+	return &application.SingleInstanceOptions{
+		UniqueID: instanceID,
+		ExitCode: secondInstanceExit,
+		OnSecondInstanceLaunch: func(application.SecondInstanceData) {
+			if w := application.Get().Window.Current(); w != nil {
+				w.Show()
+				w.Focus()
+			}
+		},
+	}
+}
+
+// alreadyRunningText is the message of a second start (finding 24: a
+// second start stopped without a message, after it had started a second
+// engine on the same UPS port).
+func alreadyRunningText(id string) string {
+	return fmt.Sprintf("VoltioVolt runs already (single instance %s). This start shows its window and stops with exit code %d. "+
+		"Quit the running VoltioVolt from its tray menu first, or use a test build (its single instance name is different).",
+		id, secondInstanceExit)
+}
+
+// handOver tells the user that VoltioVolt runs already and gives the
+// start to the running instance. It does not return.
+func handOver(dir string) {
+	msg := alreadyRunningText(instanceID)
+	fmt.Fprintln(os.Stderr, "VoltioVolt:", msg)
+	if log, closer, err := logging.Open(dir); err == nil {
+		log.Warn("second start", "message", msg)
+		_ = closer.Close()
+	}
+	// application.New finds the running instance, sends it this start and
+	// exits with secondInstanceExit.
+	application.New(application.Options{Name: appName, SingleInstance: singleInstance()})
+	// The running instance stopped in the meantime.
+	fmt.Fprintln(os.Stderr, "VoltioVolt: the running VoltioVolt stopped; start VoltioVolt again")
+	os.Exit(secondInstanceExit)
+}
+
 func run(dir string, opt demoOpts) error {
+	// The check is before the engine starts: a second engine would open
+	// the UPS port and the data folder of the running one.
+	if instanceRunning(instanceID) {
+		handOver(dir)
+	}
 	log, closer, err := logging.Open(dir)
 	if err != nil {
 		return fmt.Errorf("logging: %w", err)
@@ -252,15 +301,7 @@ func run(dir string, opt demoOpts) error {
 		Assets: application.AssetOptions{
 			Handler: cspHandler(application.BundledAssetFileServer(dist)),
 		},
-		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "com.voltiovolt.app",
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
-				if w := application.Get().Window.Current(); w != nil {
-					w.Show()
-					w.Focus()
-				}
-			},
-		},
+		SingleInstance: singleInstance(),
 		OnShutdown: func() { stopAll() },
 	})
 	m.SetEmitter(emitter{app})

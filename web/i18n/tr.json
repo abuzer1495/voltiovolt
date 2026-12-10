@@ -599,7 +599,7 @@
   "ups.act.minutes": "{n} dk test",
   "ups.beeper.off": "Sesli uyarı kapalı",
   "ups.beeper.on": "Sesli uyarı açık",
-  "ups.busy": "VLT komutu gönderiyor ve UPS durumunu kontrol ediyor.",
+  "ups.busy.action": "\"{action}\" komutu çalışıyor: VLT komutu gönderiyor ve UPS durumunu kontrol ediyor. Düğmeler bundan sonra yeniden çalışır. Bekleyin … ({s} sn)",
   "ups.cancelled": "iptal edildi",
   "ups.failed": "TEST_FAILED",
   "ups.last": "Son test sonucu",

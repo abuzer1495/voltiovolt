@@ -105,6 +105,7 @@ label { display: block; margin-top: 0; font-weight: 600; }
 .rules { color: var(--fg); }
 .msg-error { color: var(--crit); font-weight: 600; }
 .msg-ok { color: var(--ok); font-weight: 600; }
+.msg-info { color: var(--accent); font-weight: 600; }
 .note, .help { color: var(--fg); }
 .badge { display: inline-flex; gap: calc(4 * var(--px)); align-items: center; padding: calc(2 * var(--px)) calc(8 * var(--px)); border-radius: calc(10 * var(--px)); border: 1px solid var(--border); }
 .badge-ok { color: var(--ok); }

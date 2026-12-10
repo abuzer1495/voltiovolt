@@ -218,7 +218,7 @@ WARNING: The UPS turns off its output during this test. All equipment on the UPS
     1. Start VoltioVolt with a new data folder. In the setup wizard, the step "Interface" asks for Simple or Expert. Choose "Simple" and finish the wizard.
     2. The Simple screen shows one status card (Good, Attention or Problem, with a sentence), six tiles (input, output, battery, runtime, load, temperature), the automatic shutdown state, one chart and the last 3 events. There is no left navigation pane.
     3. With the simulator, press 1 ("Power failure now"). The status card changes to "Attention" with "Power failure: the UPS runs on battery." Press 9 or R.
-    4. Click "Expert mode". The left navigation pane with all screens opens. Click "Simple mode" in the header: the Simple screen opens again. No PIN is asked.
+    4. Click "Expert mode" in the header. The left navigation pane with all screens opens. Click "Simple mode" in the header: the Simple screen opens again. No PIN is asked.
     5. Menu bar: open View and choose "Expert mode", then "Simple mode". Press Alt: the access keys of the menu are underlined. Tools > "Setup wizard" opens the wizard. Help > "Documentation" (or F1) opens the documentation in the web browser. Help > "About VoltioVolt" shows the version and the license.
     6. Restart VoltioVolt: the last mode stays.
     7. Change the language to Turkish and do step 4 and step 5 again. The texts use the Turkish characters (ç, ğ, ı, İ, ö, ş, ü).
@@ -593,7 +593,7 @@ UYARI: Bu test sırasında UPS çıkışını kapatır. UPS'e bağlı tüm cihaz
     1. VoltioVolt'u yeni bir veri klasörüyle başlatın. Kurulum sihirbazındaki "Arayüz" adımı Basit veya Uzman seçimini sorar. "Basit"i seçin ve sihirbazı bitirin.
     2. Basit ekran bir durum kartı (İyi, Dikkat veya Sorun ve bir cümle), altı kutu (giriş, çıkış, akü, kalan süre, yük, sıcaklık), otomatik kapatma durumu, bir grafik ve son 3 olayı gösterir. Sol gezinti bölmesi yoktur.
     3. Simülatörde 1 tuşuna basın ("Şimdi elektrik kesintisi"). Durum kartı "Dikkat" ve "Elektrik kesintisi: UPS aküyle çalışıyor." olur. 9 veya R tuşuna basın.
-    4. "Uzman mod" düğmesine tıklayın. Tüm ekranların olduğu sol gezinti bölmesi açılır. Üst bölümdeki "Basit mod" düğmesine tıklayın: Basit ekran yeniden açılır. PIN sorulmaz.
+    4. Üst bölümdeki "Uzman mod" düğmesine tıklayın. Tüm ekranların olduğu sol gezinti bölmesi açılır. Üst bölümdeki "Basit mod" düğmesine tıklayın: Basit ekran yeniden açılır. PIN sorulmaz.
     5. Menü çubuğu: Görünüm menüsünü açın ve "Uzman mod", sonra "Basit mod" seçin. Alt tuşuna basın: menünün erişim tuşlarının altı çizilir. Araçlar > "Kurulum sihirbazı" sihirbazı açar. Yardım > "Belgeler" (veya F1) belgeleri web tarayıcısında açar. Yardım > "VoltioVolt hakkında" sürümü ve lisansı gösterir.
     6. VoltioVolt'u yeniden başlatın: son mod kalır.
     7. Dili İngilizce yapın ve 4. ile 5. adımı yeniden yapın.

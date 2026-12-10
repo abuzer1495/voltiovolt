@@ -140,8 +140,13 @@ export function App() {
       <header class="top">
         <h1 class="brand">{t('app.name')}</h1>
         <ConnState conn={s.conn} service={service} status={s.status} />
-        {connected && !simple ? (
-          <button type="button" class="mode-switch" onClick={() => void setMode('simple')}>{t('mode.ui.to_simple')}</button>
+        {connected ? (
+          // One place for the Simple / Expert switch in both modes, in the
+          // header (usability test u13, finding 29: Expert had it in the
+          // header, Simple at the end of the screen).
+          <button type="button" class="mode-switch" onClick={() => void setMode(simple ? 'expert' : 'simple')}>
+            {t(simple ? 'mode.ui.to_expert' : 'mode.ui.to_simple')}
+          </button>
         ) : null}
         {connected && auth?.pin_set ? (
           <div class="lockstate">

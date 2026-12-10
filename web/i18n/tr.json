@@ -487,6 +487,7 @@
   "pin.rules.title": "PIN kuralları",
   "pin.set.button": "PIN belirle",
   "pin.set.done": "PIN belirlendi.",
+  "pin.set.locked": "PIN belirlendi. Yeni PIN ile kilidi açın.",
   "pin.set.intro": "VLT için bir PIN belirleyin. Ayarları ve Kapatma politikasını değiştirmek için PIN gerekir.",
   "pin.set.title": "PIN belirle",
   "policy.action.hibernate": "Hazırda beklet",

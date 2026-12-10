@@ -135,6 +135,37 @@ export function menuAction(a: unknown): void {
   }
 }
 
+/**
+ * HELP_SECTION is the section of the user guide for each screen (the
+ * keys of gui.HelpSections). F1 and Help > Documentation open the guide
+ * at this section (usability test u13, finding 19). The guide is in
+ * English only; the menu texts tell this.
+ */
+export const HELP_SECTION: Record<string, string> = {
+  dashboard: 'interface',
+  simple: 'interface',
+  ups: 'interface',
+  events: 'interface',
+  general: 'interface',
+  device: 'wizard',
+  wizard: 'wizard',
+  history: 'history',
+  policy: 'policy',
+  notifications: 'policy',
+  security: 'pin',
+};
+
+let lastSection: string | null = null;
+/** setHelpScreen tells the Go side the screen for F1 (app.tsx). */
+export function setHelpScreen(screen: string): void {
+  const s = HELP_SECTION[screen] ?? '';
+  if (s === lastSection) return;
+  lastSection = s;
+  void api.setHelpSection(s).catch(() => {
+    lastSection = null;
+  });
+}
+
 /** onF1 opens the documentation (step 4). */
 export function onF1(e: KeyboardEvent): boolean {
   if (e.key !== 'F1' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return false;

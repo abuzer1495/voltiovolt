@@ -18,7 +18,7 @@ import { Login, SetPin } from './pin';
 import { ModeChoice } from './simple';
 import { LanguageChoice } from './general';
 import { ScaleChoice } from './scalechoice';
-import { ui } from '../mode';
+import { firstStartMode, ui } from '../mode';
 
 export const wizardWanted = createStore({ open: false, start: '' as Step | '' });
 
@@ -357,6 +357,10 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
   const [modem, setModem] = useState<'yes' | 'no' | ''>('');
   const [portName, setPortName] = useState('');
   const [valuesWaitOver, setValuesWaitOver] = useState(false);
+  useEffect(() => {
+    // First start: Simple is preselected unless ui.mode is stored (OD-53).
+    if (first) void firstStartMode();
+  }, [first]);
   useEffect(() => {
     if (step !== 'values') return;
     setValuesWaitOver(false);

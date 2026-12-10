@@ -302,7 +302,7 @@ func run(dir string, opt demoOpts) error {
 			Handler: cspHandler(application.BundledAssetFileServer(dist)),
 		},
 		SingleInstance: singleInstance(),
-		OnShutdown: func() { stopAll() },
+		OnShutdown:     func() { stopAll() },
 	})
 	m.SetEmitter(emitter{app})
 	m.SetOpenURL(app.Browser.OpenURL)

@@ -364,6 +364,7 @@ export const api = {
   systemStatus: () => call<SystemStatus>('SystemStatus'),
   authStatus: () => call<AuthInfo>('AuthStatus'),
   setPIN: (pin: string) => call<void>('SetPIN', pin),
+  changePIN: (current: string, pin: string) => call<void>('ChangePIN', current, pin),
   removePIN: (pin: string) => call<void>('RemovePIN', pin),
   login: (pin: string) => call<void>('Login', pin),
   forgotPIN: (confirmation: string) => call<void>('ForgotPIN', confirmation),

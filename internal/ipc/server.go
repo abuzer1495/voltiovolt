@@ -501,12 +501,21 @@ func (cn *conn) dispatch(ctx context.Context, req wire.Request, pinSet, elev boo
 		return res, nil
 
 	case wire.MethodSetPIN:
-		var p wire.PINParams
+		var p wire.SetPINParams
 		if err := wire.Strict(req.Params, &p); err != nil {
 			return nil, bad(err)
 		}
 		var err error
 		if pinSet {
+			// A PIN change needs the current PIN, also in the elevated
+			// state (usability test u13, finding 12). The check is the
+			// check of auth.login: the same counter and block.
+			if p.Current == "" {
+				return nil, invalid("the current PIN is needed")
+			}
+			if until, lerr := b.Auth.Login(ctx, cn.source(), p.Current); lerr != nil {
+				return nil, pinCheckError(until, lerr)
+			}
 			err = b.Auth.SetPIN(ctx, audit.ActorGUI, p.PIN)
 		} else {
 			err = b.Auth.SetInitialPIN(ctx, audit.ActorGUI, p.PIN)
@@ -533,22 +542,11 @@ func (cn *conn) dispatch(ctx context.Context, req wire.Request, pinSet, elev boo
 			return nil, bad(err)
 		}
 		until, err := b.Auth.RemovePIN(ctx, cn.source(), p.PIN)
-		switch {
-		case err == nil:
+		if err == nil {
 			cn.session.Drop()
 			return wire.OKResult{OK: true}, nil
-		case errors.Is(err, auth.ErrNoPIN):
-			return nil, &wire.Error{Code: wire.CodePINNotSet, Message: "no PIN is set"}
-		case errors.Is(err, auth.ErrBlocked):
-			return nil, &wire.Error{Code: wire.CodeBlocked, Message: "PIN entry is blocked until " + until.UTC().Format(time.RFC3339)}
-		case errors.Is(err, auth.ErrIncorrect):
-			msg := "PIN is not correct"
-			if !until.IsZero() {
-				msg += "; PIN entry is blocked until " + until.UTC().Format(time.RFC3339)
-			}
-			return nil, &wire.Error{Code: wire.CodePINIncorrect, Message: msg}
 		}
-		return nil, internal()
+		return nil, pinCheckError(until, err)
 
 	case wire.MethodForgotPIN:
 		var p wire.ForgotPINParams
@@ -767,3 +765,21 @@ const UIPrefix = "ui."
 
 // IsUISetting reports whether a Setting key has the prefix "ui.".
 func IsUISetting(key string) bool { return strings.HasPrefix(key, UIPrefix) }
+
+// pinCheckError is the wire error of a failed check of the current PIN
+// (auth.remove_pin, and auth.set_pin for a PIN change).
+func pinCheckError(until time.Time, err error) *wire.Error {
+	switch {
+	case errors.Is(err, auth.ErrNoPIN):
+		return &wire.Error{Code: wire.CodePINNotSet, Message: "no PIN is set"}
+	case errors.Is(err, auth.ErrBlocked):
+		return &wire.Error{Code: wire.CodeBlocked, Message: "PIN entry is blocked until " + until.UTC().Format(time.RFC3339)}
+	case errors.Is(err, auth.ErrIncorrect):
+		msg := "PIN is not correct"
+		if !until.IsZero() {
+			msg += "; PIN entry is blocked until " + until.UTC().Format(time.RFC3339)
+		}
+		return &wire.Error{Code: wire.CodePINIncorrect, Message: msg}
+	}
+	return internal()
+}

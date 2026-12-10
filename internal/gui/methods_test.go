@@ -40,6 +40,7 @@ func methodCases(secret []byte) map[string]methodCase {
 		"AuthStatus":             {nil, wire.MethodAuthStatus},
 		"SetPIN":                 {[]any{"1234"}, wire.MethodSetPIN},
 		"RemovePIN":              {[]any{"1234"}, wire.MethodRemovePIN},
+		"ChangePIN":              {[]any{"1234", "5678"}, wire.MethodSetPIN},
 		"ForgotPIN":              {[]any{wire.ForgotPINConfirmation}, wire.MethodForgotPIN},
 		"Login":                  {[]any{"1234"}, wire.MethodLogin},
 		"Logout":                 {nil, wire.MethodLogout},

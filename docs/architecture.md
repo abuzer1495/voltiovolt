@@ -86,7 +86,7 @@ Before a PIN is set, only system.hello, system.status, auth.status and auth.set_
 | system.hello | No | none | version, protocol |
 | system.status | No | none | vault {state, reason, key_mode}, store {state, schema_version}, uptime_seconds |
 | auth.status | No | none | pin_set, block_until, elevated |
-| auth.set_pin | No at first start; Yes after | pin | ok |
+| auth.set_pin | No at first start; Yes after | pin; current (the current PIN, needed for a change) | ok |
 | auth.login | No | pin | ok |
 | auth.logout | No | none | ok |
 | settings.list | No | none | settings [key, value, version, default, updated_at, updated_by] |
@@ -331,7 +331,7 @@ WARNING: An error in the Policy Engine can turn off a computer at the wrong time
 |---------------------------|-------------|----------|
 | Connection, About, Last, Rules, SetTrayTexts, OpenSource | none | no |
 | SystemStatus | system.status | no |
-| AuthStatus, SetPIN, Login, Logout | auth.status, auth.set_pin, auth.login, auth.logout | SetPIN for a change only |
+| AuthStatus, SetPIN, ChangePIN, Login, Logout | auth.status, auth.set_pin, auth.login, auth.logout | SetPIN for the first PIN; ChangePIN (current PIN and new PIN) for a change |
 | DeviceStatus, SetDeviceSettings, DevicePorts, DeviceScan | device.status, device.settings.set, device.ports, device.scan | set and scan only |
 | UPSControlCapabilities, UPSTestStart, UPSTestCancel, UPSBeeperSet | ups.control.capabilities, ups.test.start, ups.test.cancel, ups.beeper.set | test, cancel and beeper only; no shutdown function (SEC-098) |
 | Measurements | measurements.query (in parts of 9000 rows) | no |

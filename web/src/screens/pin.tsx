@@ -52,6 +52,7 @@ function errText(code: string): string {
 
 /** SetPin is the only screen at first start. With change, it is the PIN change of the Security screen. */
 export function SetPin({ change = false, onDone, nested = false }: { change?: boolean; onDone?: () => void; nested?: boolean }) {
+  const [current, setCurrent] = useState('');
   const [pin, setPin] = useState('');
   const [again, setAgain] = useState('');
   const [msg, setMsg] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
@@ -59,22 +60,29 @@ export function SetPin({ change = false, onDone, nested = false }: { change?: bo
   const id = change ? 'chg' : 'set';
   async function submit(e: Event) {
     e.preventDefault();
+    // A PIN change needs the current PIN (usability test u13, finding 12).
+    const currentVal = change ? fieldValue(e, id + '-current') : '';
+    if (change) setCurrent(currentVal);
     const value = fieldValue(e, id + '-pin');
     const againVal = fieldValue(e, id + '-again');
     setPin(value);
     setAgain(againVal);
+    if (change && !currentVal) return setMsg({ kind: 'error', text: t('pin.err.current') });
     const p = pinProblem(value);
     if (p) return setMsg({ kind: 'error', text: t(p) });
     if (value !== againVal) return setMsg({ kind: 'error', text: t('pin.err.mismatch') });
     setBusy(true);
     try {
-      await api.setPIN(value);
+      if (change) await api.changePIN(currentVal, value);
+      else await api.setPIN(value);
+      setCurrent('');
       setPin('');
       setAgain('');
       setMsg({ kind: 'ok', text: t(change ? 'pin.changed' : 'pin.set.done') });
       onDone?.();
     } catch (err) {
-      setMsg({ kind: 'error', text: errText(errorCode(err)) });
+      const code = errorCode(err);
+      setMsg({ kind: 'error', text: change && code === 'pin_incorrect' ? t('pin.err.current.incorrect') : errText(code) });
     } finally {
       setBusy(false);
     }
@@ -90,6 +98,13 @@ export function SetPin({ change = false, onDone, nested = false }: { change?: bo
       {change ? null : <HelpLine text={t('help.pin')} />}
       <PinRules />
       <form onSubmit={submit}>
+        {change ? (
+          <>
+            <label for={id + '-current'}>{t('pin.current')}</label>
+            <input id={id + '-current'} name="pin-current" type="password" autoComplete="current-password" value={current} maxLength={PIN_MAX}
+              onInput={onPINInput(setCurrent)} onChange={onPINInput(setCurrent)} />
+          </>
+        ) : null}
         <label for={id + '-pin'}>{t(change ? 'pin.new' : 'pin.label')}</label>
         <input id={id + '-pin'} name="pin" type="password" autoComplete="new-password" value={pin} maxLength={PIN_MAX}
           onInput={onPINInput(setPin)} onChange={onPINInput(setPin)} />

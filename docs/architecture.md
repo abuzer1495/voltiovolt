@@ -194,7 +194,7 @@ vltd has one flag: --version. It prints the version and exits.
 | load.percent | % | Q1, QS, QGS |
 | battery.voltage | V | QS, QGS, QBV; Q1 as received (VLT-IS-002 TASK 03-00-00-005 step 4f) |
 | battery.charge | % | QBV |
-| battery.charge_estimate | % | Q1 battery voltage and F rated battery voltage, megatec Dialect only (`measure.ChargeEstimate`; Settings battery.cell_empty_v, battery.cell_full_v, battery.block_empty_v, battery.block_full_v). Not used by the Shutdown Policy. The Dashboard shows "estimate". |
+| battery.charge_estimate | % | Q1 battery voltage and F rated battery voltage, megatec Dialect only (`measure.ChargeEstimate`; Settings battery.cell_empty_v, battery.cell_full_v, battery.block_empty_v, battery.block_full_v). Not used by the Shutdown Policy. The Dashboard shows "estimate". The value list shows it only when the UPS does not report battery.charge (one "Battery charge" row). A battery.voltage below 5 V is shown with "per cell" (on-line UPS, Q1 per-cell value). |
 | battery.runtime | min | QBV |
 | ups.temperature | °C | Q1, QS, QGS |
 

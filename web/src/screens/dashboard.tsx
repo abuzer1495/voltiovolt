@@ -74,8 +74,26 @@ export function liveValues(s: StatusPush | null): StatusPush['measurements'] {
   return s.measurements ?? {};
 }
 
+/** PER_CELL_MAX_V: a battery voltage below this is the voltage of one
+ * cell (on-line Megatec UPS models report it so in Q1); a battery block
+ * is about 12 V. */
+export const PER_CELL_MAX_V = 5;
+
+/**
+ * shownRows are the value rows (usability test u13, finding 30: the
+ * wizard showed "Battery charge" twice, the reported charge and the
+ * estimate, both with the same name). The estimate is shown only when
+ * the UPS does not report the charge, so there is one charge row.
+ */
+export function shownRows(m: StatusPush['measurements']): typeof ROWS {
+  return ROWS.filter((r) => r.name !== 'battery.charge' || !m['battery.charge_estimate'] || m['battery.charge'])
+    .filter((r) => r.name !== 'battery.charge_estimate' || (!m['battery.charge'] && m['battery.charge_estimate']));
+}
+
 export function Values({ s }: { s: StatusPush | null }) {
   const m = liveValues(s);
+  const bv = m['battery.voltage']?.value;
+  const perCell = bv !== undefined && bv > 0 && bv < PER_CELL_MAX_V;
   return (
     <>
       {s && modeOf(s) === 'comm_lost' ? (
@@ -84,12 +102,13 @@ export function Values({ s }: { s: StatusPush | null }) {
         </p>
       ) : null}
       <dl class="values">
-        {ROWS.map((r) => (
+        {shownRows(m).map((r) => (
           <div class="value">
             <dt>{t(r.key)}</dt>
             <dd>
-              {value(m[r.name], r.digits, r.name === 'battery.runtime' ? t('unit.min') : undefined)}
+              {value(m[r.name], r.name === 'battery.voltage' && perCell ? 2 : r.digits, r.name === 'battery.runtime' ? t('unit.min') : undefined)}
               {r.note && m[r.name] ? <span class="small"> ({t(r.note)})</span> : null}
+              {r.name === 'battery.voltage' && perCell ? <span class="small per-cell" title={t('dash.per_cell.help')}> ({t('dash.per_cell')})</span> : null}
             </dd>
           </div>
         ))}

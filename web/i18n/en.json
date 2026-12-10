@@ -155,6 +155,8 @@
   "dash.battery_charge_estimate": "Battery charge",
   "dash.battery_voltage": "Battery voltage",
   "dash.estimate": "estimate",
+  "dash.per_cell": "per cell",
+  "dash.per_cell.help": "This UPS reports the voltage of one battery cell, not of the whole battery.",
   "dash.events": "Last 10 Events",
   "dash.input_frequency": "Input frequency",
   "dash.input_voltage": "Input voltage",

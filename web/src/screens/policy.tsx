@@ -46,7 +46,7 @@ export function UPSOffNote({ form }: { form: Record<string, string | boolean> })
   );
 }
 
-export function PolicyForm({ p, onSaved, onChange }: { p: PolicyInfo; onSaved: (p: PolicyInfo) => void; onChange?: () => void }) {
+export function PolicyForm({ p, onSaved, onChange, onCancel }: { p: PolicyInfo; onSaved: (p: PolicyInfo) => void; onChange?: () => void; onCancel?: () => void }) {
   const [form, setFormState] = useState(formOf(p));
   // Each edit tells the parent: a Simulation result is for the saved
   // values, not for the changed form.
@@ -115,7 +115,10 @@ export function PolicyForm({ p, onSaved, onChange }: { p: PolicyInfo; onSaved: (
           </>
         );
       })}
-      <button type="submit" class="primary">{t('common.save')}</button>
+      <div class="row">
+        <button type="submit" class="primary">{t('common.save')}</button>
+        {onCancel ? <button type="button" onClick={onCancel}>{t('common.cancel')}</button> : null}
+      </div>
       {err ? <p role="alert" class="msg msg-error">{err}</p> : null}
     </form>
   );
@@ -274,7 +277,7 @@ export function Policy() {
           {edit && elevated && !p.fallback ? (
             <section class="card" aria-labelledby="edit-title">
               <h3 id="edit-title">{t('policy.edit')}</h3>
-              <PolicyForm p={p} onChange={() => setDirty(true)}
+              <PolicyForm p={p} onChange={() => setDirty(true)} onCancel={() => { setEdit(false); setDirty(false); }}
                 onSaved={(np) => { app.set({ policy: np }); setEdit(false); setDirty(false); setSim(null); setMsg({ kind: 'warn', text: t('policy.saved') }); refreshPolicy(); }} />
             </section>
           ) : null}

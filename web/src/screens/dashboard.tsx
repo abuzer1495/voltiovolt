@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Dashboard (TASK 03-00-00-004 step 1): mode, values, the last 10 Events.
+import { CommLostHelp } from '../commhelp';
 import type { StatusPush, VltEvent } from '../api';
 import { Badge } from '../components';
 import { DASH, time, value } from '../format';
@@ -83,6 +84,7 @@ export function Values({ s }: { s: StatusPush | null }) {
           {t('dash.stale')}
         </p>
       ) : null}
+      {s && modeOf(s) === 'comm_lost' ? <CommLostHelp s={s} /> : null}
       <dl class="values">
         {ROWS.map((r) => (
           <div class="value">

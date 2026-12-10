@@ -9,7 +9,12 @@ import { useStore } from '../store';
 
 export type Mode = 'mains' | 'battery' | 'bypass' | 'fault' | 'comm_lost' | 'unknown';
 
-/** modeOf returns the UPS mode of a status push. */
+/**
+ * modeOf returns the UPS mode of a status push. 'unknown' is the start:
+ * no status push yet, or vltd looks for the UPS ("detecting"). The GUI
+ * shows "Looking for the UPS …" for it, not "No data" (usability test
+ * u13, finding 17).
+ */
 export function modeOf(s: StatusPush | null): Mode {
   if (!s) return 'unknown';
   // "detecting": vltd looks for the UPS (start); there are no values yet.
@@ -28,7 +33,7 @@ const MODE_ICON: Record<Mode, string> = {
   bypass: '↷',
   fault: '⚠',
   comm_lost: '⨯',
-  unknown: '?',
+  unknown: '⌛',
 };
 const MODE_KIND: Record<Mode, 'ok' | 'warn' | 'crit' | 'info'> = {
   mains: 'ok',

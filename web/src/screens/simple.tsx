@@ -47,9 +47,11 @@ export function health(s: StatusPush | null, cd: Countdown | null): HealthInfo {
   const problem: HealthReason[] = [];
   const attention: HealthReason[] = [];
   if (cd?.active) problem.push({ key: 'health.countdown' });
-  if (s && s.device?.state === 'detecting' && !s.ups?.comm_lost) {
-    // At the start (also in Demo) vltd first looks for the UPS. This is
-    // not a lost link: the first values come in a few seconds.
+  if (!s || (s.device?.state === 'detecting' && !s.ups?.comm_lost)) {
+    // At the start (also in Demo) vltd first looks for the UPS, and the
+    // first status push can come a few seconds after the connection to
+    // vltd. This is not a lost link: the first values come in a few
+    // seconds (usability test u13, finding 17).
     attention.push({ key: 'health.detecting' });
     return { level: problem.length ? 'problem' : 'attention', reasons: [...problem, ...attention] };
   }

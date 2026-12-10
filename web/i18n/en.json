@@ -67,7 +67,7 @@
   "audit.r.success": "Success",
   "audit.r.verified": "Confirmed",
   "audit.actor": "Actor",
-  "audit.end": "No more entries",
+  "audit.end.n": "No more entries: all {n} entries are shown.",
   "audit.more": "Load more entries",
   "audit.result": "Result",
   "audit.seq": "No.",

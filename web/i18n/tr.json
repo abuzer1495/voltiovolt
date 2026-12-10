@@ -67,7 +67,7 @@
   "audit.r.success": "Başarılı",
   "audit.r.verified": "Doğrulandı",
   "audit.actor": "Yapan",
-  "audit.end": "Başka kayıt yok",
+  "audit.end.n": "Başka kayıt yok: {n} kaydın tümü gösteriliyor.",
   "audit.more": "Daha fazla kayıt yükle",
   "audit.result": "Sonuç",
   "audit.seq": "No.",

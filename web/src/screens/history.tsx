@@ -252,7 +252,7 @@ function Chart({ def, series, vis, onVisible }: {
       <details>
         <summary>{t('hist.table')}</summary>
         <table class="table">
-          <caption>{t('hist.table.caption', { title: t(def.title), n: idx.length, total: tn('unit.n.points', data[0].length) })}</caption>
+          <caption>{tableCaption(t(def.title), idx.length, data[0].length)}</caption>
           <thead>
             <tr>
               <th scope="col">{t('event.time')}</th>
@@ -271,6 +271,17 @@ function Chart({ def, series, vis, onVisible }: {
       </details>
     </section>
   );
+}
+
+/**
+ * tableCaption is the caption of the value table. All points: "Voltages:
+ * 45 points". A sample: "Voltages: 60 of 1440 points shown". Usability
+ * test u13, finding 27: "{n} of {total}" gave "45 of 45 points" and in
+ * Turkish "45 nokta içinden 45".
+ */
+export function tableCaption(title: string, n: number, total: number): string {
+  if (n >= total) return t('hist.table.caption.all', { title, total: tn('unit.n.points', total) });
+  return t('hist.table.caption.sample', { title, n, total });
 }
 
 export function History({ simple = false }: { simple?: boolean } = {}) {

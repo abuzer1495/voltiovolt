@@ -35,6 +35,7 @@ func methodCases(secret []byte) map[string]methodCase {
 		"SetMenu":                {[]any{MenuState{}}, ""},
 		"OpenDocs":               {nil, ""},
 		"OpenSource":             {nil, ""},
+		"OpenLicense":            {nil, ""},
 		"OpenHelp":               {[]any{"https://core.telegram.org/bots/tutorial"}, ""},
 		"SystemStatus":           {nil, wire.MethodStatus},
 		"AuthStatus":             {nil, wire.MethodAuthStatus},

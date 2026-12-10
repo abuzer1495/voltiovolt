@@ -93,12 +93,18 @@ export function General() {
           <div><dt>{t('about.version')}</dt><dd class="selectable">{about?.version ?? DASH}</dd></div>
           <div><dt>{t('about.vltd')}</dt><dd>{about?.vltd_version || DASH}</dd></div>
           <div><dt>{t('about.protocol')}</dt><dd>{about?.protocol || DASH}</dd></div>
-          <div><dt>{t('about.license')}</dt><dd>{about?.license ?? DASH}</dd></div>
+          <div><dt>{t('about.license')}</dt><dd>
+            {about?.license ?? DASH}{' '}
+            {about ? <button type="button" title={about.license_url} onClick={() => void api.openLicense()}>{t('about.open.license')}</button> : null}
+          </dd></div>
+          <div><dt>{t('about.docs')}</dt><dd>
+            {about ? <button type="button" title={about.docs} onClick={() => void api.openDocs()}>{t('about.open.docs')}</button> : DASH}
+          </dd></div>
           <div><dt>{t('about.source')}</dt><dd>
             {about ? (
               <>
                 <code>{about.source}</code>{' '}
-                <button type="button" onClick={() => void api.openSource()}>{t('about.open')}</button>
+                <button type="button" title={about.source} onClick={() => void api.openSource()}>{t('about.open')}</button>
               </>
             ) : DASH}
           </dd></div>

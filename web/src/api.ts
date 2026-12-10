@@ -53,6 +53,8 @@ export interface AboutInfo {
   gui_protocol: number;
   license: string;
   source: string;
+  license_url?: string;
+  docs?: string;
   mode?: string;
   data_dir?: string;
 }
@@ -404,6 +406,7 @@ export const api = {
   setInterfaceScale: (percent: number) => call<void>('SetInterfaceScale', percent),
   demoPowerFail: () => call<void>('DemoPowerFail'),
   openSource: () => call<void>('OpenSource'),
+  openLicense: () => call<void>('OpenLicense'),
   openHelp: (url: string) => call<void>('OpenHelp', url),
   // Native parts of the window (VLT-IS-011 TASK 03-00-00-005).
   theme: () => call<ThemeInfo>('Theme'),

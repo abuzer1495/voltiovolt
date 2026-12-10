@@ -200,7 +200,7 @@ describe('native confirmation (step 2.2)', () => {
     native.set({ dialogs: true });
     fake.handlers.ConfirmNative = () => 'yes';
     expect(await confirmNative('Etkinleştir', 'Emin misiniz?')).toBe('yes');
-    expect(fake.calls).toContainEqual({ method: 'ConfirmNative', args: [{ title: 'Etkinleştir', text: 'Emin misiniz?', yes: 'Evet', no: 'Hayır', cancel: 'Vazgeç' }] });
+    expect(fake.calls).toContainEqual({ method: 'ConfirmNative', args: [{ title: 'Etkinleştir', text: 'Emin misiniz?', yes: 'Etkinleştir', no: '', cancel: 'Vazgeç' }] });
   });
   for (const [answer, done] of [['yes', 'confirm'], ['no', 'cancel'], ['cancel', 'cancel']] as const) {
     it(`Confirm: native "${answer}" → ${done}`, async () => {

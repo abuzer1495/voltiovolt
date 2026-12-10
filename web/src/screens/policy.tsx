@@ -174,6 +174,22 @@ export function currentSim(sim: SimResult | null, p: PolicyInfo | null, dirty: b
   return r && r.version === p.version ? r : null;
 }
 
+/**
+ * activateText is the text of the Activate confirmation: what happens and
+ * the values of the saved policy (usability test u13, finding 9: the
+ * confirmation did not tell the delays). One line for each value.
+ */
+export function activateText(p: PolicyInfo): string {
+  const lines = [t('policy.activate.confirm'), t('policy.activate.values')];
+  for (const f of FIELDS) {
+    if (!f.key.startsWith('trigger.') && f.key !== 'countdown_seconds' && f.key !== 'action') continue;
+    const v = p.settings[f.key];
+    const off = f.key.startsWith('trigger.') && (v === 0 || v === false);
+    lines.push('• ' + t('policy.f.' + f.key) + ': ' + (off ? t('common.off') : show(f, v)));
+  }
+  return lines.join('\n');
+}
+
 export function ShutdownStatus({ cd }: { cd: Countdown | null }) {
   return (
     <section class="card" aria-labelledby="sd-title">
@@ -262,7 +278,7 @@ export function Policy() {
             {(!canActivate(p, elevated) || dirty) && elevated && !p.active && !p.fallback ? <p class="small">{t('policy.activate.rule')}</p> : null}
             {p.os_shutdown && !p.os_shutdown.pass ? <p role="alert" class="msg msg-error">{t('sim.os_shutdown.error')}</p> : null}
             {ask === 'activate' ? (
-              <Confirm text={t('policy.activate.confirm')} confirmLabel={t('policy.activate')}
+              <Confirm text={activateText(p)} confirmLabel={t('policy.activate')}
                 onConfirm={() => { setAsk(null); void run(api.activatePolicy, 'policy.activated'); }} onCancel={() => setAsk(null)} />
             ) : null}
             {ask === 'deactivate' ? (

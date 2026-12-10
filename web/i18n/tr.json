@@ -493,6 +493,7 @@
   "policy.action.shutdown": "Kapat",
   "policy.activate": "Etkinleştir",
   "policy.activate.confirm": "Tetikleme koşulları oluştuğunda bu bilgisayar otomatik olarak kapanacak.",
+  "policy.activate.values": "Kayıtlı değerler:",
   "policy.activate.rule": "Etkinleştirme yalnızca geçerli sürümün başarılı bir Simülasyonundan sonra mümkündür.",
   "policy.activated": "Politika etkin.",
   "policy.active": "etkin",

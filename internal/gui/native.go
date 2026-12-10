@@ -120,16 +120,18 @@ func NormalizeColor(s string) string {
 }
 
 // ConfirmRequest is a native confirmation (step 2.2) with the texts of
-// the front end (en/tr).
+// the front end (en/tr). No is optional: without No the dialog has two
+// buttons, Yes (the action) and Cancel.
 type ConfirmRequest struct {
 	Title  string `json:"title"`
 	Text   string `json:"text"`
 	Yes    string `json:"yes"`
-	No     string `json:"no"`
+	No     string `json:"no,omitempty"`
 	Cancel string `json:"cancel"`
 }
 
-// ConfirmNative shows a native question dialog with Yes, No and Cancel.
+// ConfirmNative shows a native question dialog with Yes, No (optional)
+// and Cancel.
 // The result is "yes", "no" or "cancel". Without a native dialog the
 // error is "unavailable"; the front end then shows its own dialog.
 func (a *API) ConfirmNative(r ConfirmRequest) (string, error) {
@@ -137,7 +139,7 @@ func (a *API) ConfirmNative(r ConfirmRequest) (string, error) {
 	if h.Confirm == nil {
 		return "", &Error{Code: wire.CodeUnavailable}
 	}
-	if strings.TrimSpace(r.Text) == "" || r.Yes == "" || r.No == "" || r.Cancel == "" {
+	if strings.TrimSpace(r.Text) == "" || r.Yes == "" || r.Cancel == "" {
 		return "", &Error{Code: wire.CodeInvalid}
 	}
 	switch h.Confirm(r) {

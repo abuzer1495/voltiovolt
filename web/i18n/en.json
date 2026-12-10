@@ -493,6 +493,7 @@
   "policy.action.shutdown": "Shut down",
   "policy.activate": "Activate",
   "policy.activate.confirm": "This computer will turn off automatically when the trigger conditions occur.",
+  "policy.activate.values": "The saved values:",
   "policy.activate.rule": "Activate is possible only after a passed Simulation of the current version.",
   "policy.activated": "The policy is active.",
   "policy.active": "active",

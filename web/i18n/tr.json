@@ -164,6 +164,7 @@
   "dash.output_voltage": "Çıkış gerilimi",
   "dash.policy": "Kapatma politikası:",
   "dash.runtime": "Kalan süre",
+  "dash.runtime.none": "UPS kalan süreyi bildirmiyor.",
   "dash.temperature": "Sıcaklık",
   "dash.values": "Değerler",
   "dash.stale": "UPS ile iletişim yok: güncel değer yok.",

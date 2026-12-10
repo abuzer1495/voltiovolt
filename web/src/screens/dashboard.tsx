@@ -74,7 +74,19 @@ export function liveValues(s: StatusPush | null): StatusPush['measurements'] {
   return s.measurements ?? {};
 }
 
+/**
+ * runtimeMissing tells that the UPS is connected and gives values, but no
+ * runtime (many Megatec UPS models do not report it). Usability test u13,
+ * finding 28: the Runtime value was "—" without an explanation.
+ */
+export function runtimeMissing(s: StatusPush | null): boolean {
+  if (!s || modeOf(s) === 'comm_lost' || s.device?.state !== 'connected') return false;
+  const m = s.measurements ?? {};
+  return Object.keys(m).length > 0 && !m['battery.runtime'];
+}
+
 export function Values({ s }: { s: StatusPush | null }) {
+  const noRuntime = runtimeMissing(s);
   const m = liveValues(s);
   return (
     <>
@@ -87,9 +99,10 @@ export function Values({ s }: { s: StatusPush | null }) {
         {ROWS.map((r) => (
           <div class="value">
             <dt>{t(r.key)}</dt>
-            <dd>
+            <dd title={r.name === 'battery.runtime' && noRuntime ? t('dash.runtime.none') : undefined}>
               {value(m[r.name], r.digits, r.name === 'battery.runtime' ? t('unit.min') : undefined)}
               {r.note && m[r.name] ? <span class="small"> ({t(r.note)})</span> : null}
+              {r.name === 'battery.runtime' && noRuntime ? <span class="small runtime-none"> ({t('dash.runtime.none')})</span> : null}
             </dd>
           </div>
         ))}

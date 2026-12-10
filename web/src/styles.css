@@ -370,3 +370,4 @@ input, textarea, select, [contenteditable="true"], .selectable, .selectable *, .
 /* VLT-IS-012 TASK 03-00-00-004 step 6: the optional battery date of the wizard step "Canlı değerler". */
 .battery-date { align-items: center; flex-wrap: wrap; gap: calc(8 * var(--px)); margin-top: calc(6 * var(--px)); }
 .battery-date input[type="date"] { width: auto; }
+.tile-hint { margin-top: 0.25rem; }

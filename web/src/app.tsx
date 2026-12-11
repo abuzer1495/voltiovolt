@@ -21,7 +21,7 @@ import { Simple } from './screens/simple';
 import { ScaleNotice } from './screens/scalechoice';
 import { watchScale } from './scale';
 import { applyDemoNav } from './demonav';
-import { onWizard, watchNative } from './native';
+import { onWizard, setHelpScreen, watchNative } from './native';
 import { NavIcon } from './navicons';
 import { app, lock, refreshAuth, start, watchInput } from './state';
 import { useStore } from './store';
@@ -87,6 +87,10 @@ export function App() {
     watchNative();
     onWizard(() => startWizard(app.get().auth && !app.get().auth?.pin_set ? 'pin' : undefined));
   }, []);
+  // F1 opens the user guide at the section of the current screen.
+  useEffect(() => {
+    setHelpScreen(wiz.open ? 'wizard' : simple ? 'simple' : route);
+  }, [route, simple, wiz.open]);
   const toggleNav = () => {
     const c = !collapsed;
     setCollapsed(c);
@@ -141,7 +145,8 @@ export function App() {
         <h1 class="brand">{t('app.name')}</h1>
         <ConnState conn={s.conn} service={service} status={s.status} />
         {connected && !simple ? (
-          <button type="button" class="mode-switch" onClick={() => void setMode('simple')}>{t('mode.ui.to_simple')}</button>
+          <button type="button" class="mode-switch" disabled={!!auth?.pin_set && !elevated} title={auth?.pin_set && !elevated ? t('locked.need') : undefined}
+            onClick={() => void setMode('simple')}>{t('mode.ui.to_simple')}</button>
         ) : null}
         {connected && auth?.pin_set ? (
           <div class="lockstate">

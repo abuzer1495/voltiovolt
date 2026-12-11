@@ -105,6 +105,7 @@ label { display: block; margin-top: 0; font-weight: 600; }
 .rules { color: var(--fg); }
 .msg-error { color: var(--crit); font-weight: 600; }
 .msg-ok { color: var(--ok); font-weight: 600; }
+.msg-info { color: var(--accent); font-weight: 600; }
 .note, .help { color: var(--fg); }
 .badge { display: inline-flex; gap: calc(4 * var(--px)); align-items: center; padding: calc(2 * var(--px)) calc(8 * var(--px)); border-radius: calc(10 * var(--px)); border: 1px solid var(--border); }
 .badge-ok { color: var(--ok); }
@@ -129,6 +130,7 @@ label { display: block; margin-top: 0; font-weight: 600; }
 .banner-warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
 .banner button { margin-left: auto; }
 .banner-reason { font-weight: 600; }
+.banner-list { margin: calc(4 * var(--px)) 0 0; padding-left: calc(18 * var(--px)); }
 .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(240 * var(--px)), 1fr)); gap: calc(6 * var(--px)) calc(16 * var(--px)); margin: 0 0 calc(8 * var(--px)); }
 .kv dt { color: var(--muted); font-size: calc(13 * var(--px)); }
 .kv dd { margin: 0; word-break: break-word; }
@@ -162,7 +164,7 @@ button.link { height: auto; padding: 0; border: 0; background: none; color: var(
     grid-template-columns: minmax(8em, 16em) 1fr;
     align-items: center;
   }
-  .form > button, .form > p, .form > ul, .form > .msg, .form > fieldset, .form > .help,
+  .form > button, .form > p, .form > ul, .form > .msg, .form > fieldset, .form > .help, .form > .field-help, .form > .check,
   .pin form > button, .pin form > p, .pin form > ul, .pin form > .msg, .pin form > fieldset {
     grid-column: 1 / -1;
   }
@@ -370,3 +372,5 @@ input, textarea, select, [contenteditable="true"], .selectable, .selectable *, .
 /* VLT-IS-012 TASK 03-00-00-004 step 6: the optional battery date of the wizard step "Canlı değerler". */
 .battery-date { align-items: center; flex-wrap: wrap; gap: calc(8 * var(--px)); margin-top: calc(6 * var(--px)); }
 .battery-date input[type="date"] { width: auto; }
+.comm-help ol { margin: 0.25rem 0 0.25rem 1.25rem; padding: 0; }
+.comm-help p { margin: 0.25rem 0; }

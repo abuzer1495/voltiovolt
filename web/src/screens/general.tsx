@@ -153,7 +153,10 @@ export function RemovePin({ onDone }: { onDone?: () => void } = {}) {
     return (
       <>
         <h3 id="pin-title">{t('pin.remove.title')}</h3>
-        <p role="status" class="msg msg-ok">{t('pin.remove.done')}</p>
+        {/* The form above can change at the same time (Set PIN appears),
+            so the message can be out of view: scroll it into view
+            (usability test u13, finding 10). */}
+        <p role="status" class="msg msg-ok" ref={(el) => el?.scrollIntoView?.({ block: 'nearest' })}>{t('pin.remove.done')}</p>
       </>
     );
   }

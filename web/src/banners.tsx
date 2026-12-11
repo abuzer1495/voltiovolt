@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Countdown banner and Fallback banner (TASK 03-00-00-004 step 1.4, 1.5).
 import { useState } from 'preact/hooks';
-import { api, errorCode, type Countdown } from './api';
+import { api, errorCode, type Countdown, type StatusPush } from './api';
+import { num } from './format';
 import { t } from './i18n';
 
 /** CountdownBanner shows a running countdown with the Cancel button. */
@@ -31,6 +32,35 @@ export function CountdownBanner({ cd, elevated, lowBattery }: { cd: Countdown | 
       <button type="button" class="danger" disabled={disabled} aria-disabled={disabled} onClick={() => void cancel()}>
         {t('cd.cancel')}
       </button>
+    </div>
+  );
+}
+
+/**
+ * PowerBanner is the power failure banner on all screens, in Simple and
+ * Expert mode (usability test u13, finding 26: only the Dashboard mode
+ * line told "On battery"; the History screen had no banner). It tells the
+ * battery charge, the runtime and what VLT does. Not shown while the UPS
+ * link is lost (the values are not current).
+ */
+export function PowerBanner({ s, countdown }: { s: StatusPush | null; countdown: boolean }) {
+  const ups = s?.ups;
+  if (!ups?.on_battery || ups.comm_lost) return null;
+  const m = s?.measurements ?? {};
+  const charge = (m['battery.charge'] ?? m['battery.charge_estimate'])?.value;
+  const runtime = m['battery.runtime']?.value;
+  const parts: string[] = [];
+  if (charge !== undefined) parts.push(t('power.banner.charge', { n: num(charge, 0) }));
+  if (runtime !== undefined) parts.push(t('power.banner.runtime', { n: num(runtime, 0) }));
+  const what = countdown ? '' : t(s?.policy_active ? 'power.banner.auto' : 'power.banner.manual');
+  return (
+    <div class="banner banner-warn power-banner" role="alert">
+      <span aria-hidden="true" class="banner-icon">⚡</span>
+      <div>
+        <strong>{t('power.banner.title')}</strong>
+        {parts.length ? <div>{parts.join(' · ')}</div> : null}
+        {what ? <div>{what}</div> : null}
+      </div>
     </div>
   );
 }

@@ -73,6 +73,8 @@ export interface AuthInfo {
   pin_set: boolean;
   elevated: boolean;
   block_until?: string;
+  /** Incorrect PINs that are still possible before a block. */
+  attempts_left?: number;
   /** Seconds until the idle time ends the elevated state (VLT-IS-011 OD-52). */
   idle_left?: number;
 }

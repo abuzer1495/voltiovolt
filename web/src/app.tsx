@@ -145,7 +145,8 @@ export function App() {
         <h1 class="brand">{t('app.name')}</h1>
         <ConnState conn={s.conn} service={service} status={s.status} />
         {connected && !simple ? (
-          <button type="button" class="mode-switch" onClick={() => void setMode('simple')}>{t('mode.ui.to_simple')}</button>
+          <button type="button" class="mode-switch" disabled={!!auth?.pin_set && !elevated} title={auth?.pin_set && !elevated ? t('locked.need') : undefined}
+            onClick={() => void setMode('simple')}>{t('mode.ui.to_simple')}</button>
         ) : null}
         {connected && auth?.pin_set ? (
           <div class="lockstate">

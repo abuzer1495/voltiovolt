@@ -42,6 +42,22 @@ export async function loadMode(): Promise<UIMode> {
   return mode;
 }
 
+let lockedCheck: () => boolean = () => false;
+
+/**
+ * setModeLock sets the check "the GUI is locked" (state.ts: a PIN is set
+ * and the session is not elevated). While locked, the mode does not
+ * change (usability test u13, finding 13).
+ */
+export function setModeLock(f: () => boolean): void {
+  lockedCheck = f;
+}
+
+/** modeLocked tells whether the lock protects the mode now. */
+export function modeLocked(): boolean {
+  return lockedCheck();
+}
+
 /**
  * firstStartMode is for the wizard at the first start. When ui.mode is
  * not stored in the Settings (a new data folder), the mode is Simple, the
@@ -67,8 +83,13 @@ export async function firstStartMode(): Promise<UIMode> {
   return 'simple';
 }
 
-/** setMode changes the mode at once and stores it. */
-export async function setMode(mode: UIMode): Promise<void> {
+/**
+ * setMode changes the mode at once and stores it. While the GUI is locked
+ * it does nothing and gives false (force: the demo navigation of the
+ * screenshots).
+ */
+export async function setMode(mode: UIMode, force = false): Promise<boolean> {
+  if (!force && lockedCheck()) return false;
   ui.set({ mode, loaded: true });
   try {
     localStorage.setItem(LOCAL_KEY, mode);
@@ -80,4 +101,5 @@ export async function setMode(mode: UIMode): Promise<void> {
   } catch {
     /* kept in localStorage */
   }
+  return true;
 }

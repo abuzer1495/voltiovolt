@@ -90,7 +90,7 @@ Before a PIN is set, only system.hello, system.status, auth.status and auth.set_
 | auth.login | No | pin | ok |
 | auth.logout | No | none | ok |
 | settings.list | No | none | settings [key, value, version, default, updated_at, updated_by] |
-| settings.set | Yes; a key with the prefix "ui." needs a set PIN only (VLT-IS-006 Q-IA-1). Each call writes an audit entry. | key, value | version |
+| settings.set | Yes; a key with the prefix "ui." needs a set PIN only (VLT-IS-006 Q-IA-1), except ui.mode, which needs the elevated state. Each call writes an audit entry. | key, value | version |
 | secret.status | No | id | id, set, hint, updated_at |
 | secret.set | Yes | id, value | ok |
 | secret.delete | Yes | id | ok |
@@ -194,7 +194,7 @@ vltd has one flag: --version. It prints the version and exits.
 | load.percent | % | Q1, QS, QGS |
 | battery.voltage | V | QS, QGS, QBV; Q1 as received (VLT-IS-002 TASK 03-00-00-005 step 4f) |
 | battery.charge | % | QBV |
-| battery.charge_estimate | % | Q1 battery voltage and F rated battery voltage, megatec Dialect only (`measure.ChargeEstimate`; Settings battery.cell_empty_v, battery.cell_full_v, battery.block_empty_v, battery.block_full_v). Not used by the Shutdown Policy. The Dashboard shows "estimate". |
+| battery.charge_estimate | % | Q1 battery voltage and F rated battery voltage, megatec Dialect only (`measure.ChargeEstimate`; Settings battery.cell_empty_v, battery.cell_full_v, battery.block_empty_v, battery.block_full_v). Not used by the Shutdown Policy. The Dashboard shows "estimate". The value list shows it only when the UPS does not report battery.charge (one "Battery charge" row). A battery.voltage below 5 V is shown with "per cell" (on-line UPS, Q1 per-cell value). |
 | battery.runtime | min | QBV |
 | ups.temperature | °C | Q1, QS, QGS |
 
@@ -483,7 +483,7 @@ Portable mode is the default mode (OD-35). One application, VoltioVolt, contains
 1. Binary: VoltioVolt.exe (Windows) and voltiovolt (Linux). Directory: `cmd/voltiovolt`.
 2. The engine runs the same packages as vltd: Device Manager, Poller, Measurements, Event Engine, Policy Engine, Notification Router, Channels, Store, Vault, audit.
 3. The VLT GUI connects to the engine through an in-process connection: `ipc.PipeListener` makes a `net.Pipe` for each dial (`internal/ipc/pipe.go`). The peer check is `ipc.InProcessCheck` (peer identity `in-process`). Portable mode does not open a named pipe or a Unix socket.
-4. Single instance: only one VoltioVolt process for each user. A second start shows the window of the first process and stops.
+4. Single instance: only one VoltioVolt process for each user. A second start shows the window of the first process and stops. It writes "VoltioVolt runs already …" to stderr and to the log and stops with exit code 3, before its engine starts (no second engine on the UPS port). Test builds (without the `production` tag) use the single instance name `com.voltiovolt.app.dev`, production builds `com.voltiovolt.app`: a test build (for example `--demo`) runs next to a production VoltioVolt.
 5. Start at logon (OD-39): a switch on the General screen. On: make a shortcut in the startup folder of the user (Windows: shell:startup; Linux: ~/.config/autostart/voltiovolt.desktop). Off: delete it. Default: off. This is the only exception in SEC-102.
 
 ### 17.2 Data folder
@@ -559,7 +559,7 @@ The History chart keeps one uPlot object. A refresh calls `setData`. The object 
 
 ### 19.1 Simple and Expert modes (OD-53)
 
-The mode is the "ui." Setting ui.mode (simple or expert, default simple). A "ui." Setting needs no elevated state; without a store the choice stays in localStorage (web/src/mode.ts). Simple mode shows one screen (web/src/screens/simple.tsx): a status card with the health (Good, Attention, Problem and one sentence), six tiles, the automatic shutdown state, one chart (input voltage and load, 1 hour) and the last 3 Events in plain words. Expert mode shows the left navigation pane and all screens. The wizard step "Interface" asks for the mode. The health rules: comm lost, a countdown, low battery, a fault, overload (load 100 % or more) and over-temperature are Problem; on battery, AVR, bypass, load 90 % or more, temperature 45 °C or more and a low runtime are Attention. The engine has no "replace the battery" signal, so there is no rule for it.
+The mode is the "ui." Setting ui.mode (simple or expert, default simple). Other "ui." Settings need no elevated state; ui.mode needs it when a PIN is set, so the lock also protects the interface mode (the GUI disables the mode choice while locked). Without a store the choice stays in localStorage (web/src/mode.ts). Simple mode shows one screen (web/src/screens/simple.tsx): a status card with the health (Good, Attention, Problem and one sentence), six tiles, the automatic shutdown state, one chart (input voltage and load, 1 hour) and the last 3 Events in plain words. Expert mode shows the left navigation pane and all screens. The wizard step "Interface" asks for the mode. The health rules: comm lost, a countdown, low battery, a fault, overload (load 100 % or more) and over-temperature are Problem; on battery, AVR, bypass, load 90 % or more, temperature 45 °C or more and a low runtime are Attention. The engine has no "replace the battery" signal, so there is no rule for it.
 
 ### 19.2 Interface size (OD-54)
 

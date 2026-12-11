@@ -358,6 +358,8 @@ html button.primary:disabled, html[data-os] button.primary:disabled { color: var
 html.modal-open, html.modal-open body { overflow: hidden; }
 .wizard-overlay, .prompt-overlay { overscroll-behavior: contain; }
 .confirm, .help-panel { overscroll-behavior: contain; }
+/* The confirmation text can have one line for each value (policy Activate). */
+#confirm-text { white-space: pre-line; }
 /* Step 3: a button text stays on one line; the button becomes wider. */
 button { white-space: nowrap; flex-shrink: 0; }
 /* Step 4: interface text is not selectable. Values that a user can copy

@@ -6,6 +6,7 @@ import { DASH, time, value } from '../format';
 import { has, t } from '../i18n';
 import { app } from '../state';
 import { useStore } from '../store';
+import { health } from './simple';
 
 export type Mode = 'mains' | 'battery' | 'bypass' | 'fault' | 'comm_lost' | 'unknown';
 
@@ -38,6 +39,34 @@ const MODE_KIND: Record<Mode, 'ok' | 'warn' | 'crit' | 'info'> = {
   comm_lost: 'crit',
   unknown: 'info',
 };
+
+// The mode line already shows these states. The alarm banner shows only
+// the other conditions.
+const MODE_REASONS = new Set(['health.on_battery', 'health.comm_lost', 'health.detecting', 'health.bypass', 'health.fault', 'health.good.sentence', 'health.countdown']);
+
+/**
+ * AlarmBanner shows the active WARNING and CRITICAL conditions that the
+ * mode line does not show, for example an overload or a high temperature
+ * while the UPS is on mains power (usability test u13, finding 16). The
+ * rules are the same as the status card of Simple mode (health()).
+ */
+export function AlarmBanner({ s }: { s: StatusPush | null }) {
+  const h = health(s, null);
+  const reasons = h.reasons.filter((r) => !MODE_REASONS.has(r.key));
+  if (h.level === 'good' || reasons.length === 0) return null;
+  const crit = h.level === 'problem';
+  return (
+    <div class={'banner ' + (crit ? 'banner-crit' : 'banner-warn')} role="alert" id="dash-alarm">
+      <span aria-hidden="true" class="banner-icon">{crit ? '⛔' : '⚠'}</span>
+      <div>
+        <strong>{t(crit ? 'dash.alarm.problem' : 'dash.alarm.attention')}</strong>
+        <ul class="banner-list">
+          {reasons.map((r) => <li>{t(r.key, r.vars)}</li>)}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 export function ModeView({ mode }: { mode: Mode }) {
   return (
@@ -165,6 +194,7 @@ export function Dashboard() {
     <div class="screen">
       <h2>{t('nav.dashboard')}</h2>
       <ModeView mode={mode} />
+      <AlarmBanner s={s.status} />
       <section class="card" aria-labelledby="values-title">
         <h3 id="values-title">{t('dash.values')}</h3>
         <Values s={s.status} />

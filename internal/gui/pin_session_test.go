@@ -117,7 +117,14 @@ func TestPINChangeKeepsElevated(t *testing.T) {
 	}
 	mustElevated(t, a, "after first PIN")
 	const newPIN = "k7Pq2Lm9"
-	if err := a.SetPIN(newPIN); err != nil {
+	// A PIN change needs the current PIN (usability test u13, finding 12).
+	if err := a.SetPIN(newPIN); err == nil {
+		t.Fatal("change PIN without the current PIN must fail")
+	}
+	if err := a.ChangePIN("x9x9x9x9", newPIN); err == nil || err.(*Error).Code != wire.CodePINIncorrect {
+		t.Fatalf("change PIN with an incorrect current PIN: %v", err)
+	}
+	if err := a.ChangePIN(ownerPIN, newPIN); err != nil {
 		t.Fatalf("change PIN: %v", err)
 	}
 	mustElevated(t, a, "after PIN change")

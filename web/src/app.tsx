@@ -21,7 +21,7 @@ import { Simple } from './screens/simple';
 import { ScaleNotice } from './screens/scalechoice';
 import { watchScale } from './scale';
 import { applyDemoNav } from './demonav';
-import { onWizard, watchNative } from './native';
+import { onWizard, setHelpScreen, watchNative } from './native';
 import { NavIcon } from './navicons';
 import { app, lock, refreshAuth, start, watchInput } from './state';
 import { useStore } from './store';
@@ -87,6 +87,10 @@ export function App() {
     watchNative();
     onWizard(() => startWizard(app.get().auth && !app.get().auth?.pin_set ? 'pin' : undefined));
   }, []);
+  // F1 opens the user guide at the section of the current screen.
+  useEffect(() => {
+    setHelpScreen(wiz.open ? 'wizard' : simple ? 'simple' : route);
+  }, [route, simple, wiz.open]);
   const toggleNav = () => {
     const c = !collapsed;
     setCollapsed(c);

@@ -412,6 +412,7 @@ export const api = {
   confirmNative: (r: ConfirmRequest) => call<'yes' | 'no' | 'cancel'>('ConfirmNative', r),
   setMenu: (st: MenuState) => call<void>('SetMenu', st),
   openDocs: () => call<void>('OpenDocs'),
+  setHelpSection: (section: string) => call<void>('SetHelpSection', section),
   // Notification Channels (VLT-IS-007 TASK 03-00-00-007).
   channels: () => call<ChannelsList>('Channels'),
   setChannel: (channel: string, enabled: boolean, minSeverity: string, settings: Record<string, unknown>) =>

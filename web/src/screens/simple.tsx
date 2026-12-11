@@ -3,6 +3,7 @@
 // status card, tiles, the automatic shutdown, a 1 h live chart, the last 3
 // Events in plain language and a small settings panel. It has no elevated
 // settings. The countdown banner with Cancel is the same as in Expert mode.
+import { CommLostHelp } from '../commhelp';
 import { useState } from 'preact/hooks';
 import type { Countdown, PolicyInfo, StatusPush, VltEvent } from '../api';
 import { DASH, num, time, value } from '../format';
@@ -152,6 +153,7 @@ export function Simple() {
               {h.reasons.slice(1).map((r) => <li>{t(r.key, r.vars)}</li>)}
             </ul>
           ) : null}
+          {s.status && h.reasons.some((r) => r.key === 'health.comm_lost') ? <CommLostHelp s={s.status} simple /> : null}
         </div>
       </section>
       <section class="tiles" aria-label={t('dash.values')}>

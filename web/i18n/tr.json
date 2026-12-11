@@ -421,7 +421,7 @@
   "mode.comm_lost": "İletişim kesildi",
   "mode.fault": "UPS arızası",
   "mode.mains": "Şebeke",
-  "mode.unknown": "Veri yok",
+  "mode.unknown": "UPS aranıyor …",
   "nav.dashboard": "Gösterge paneli",
   "nav.device": "Cihaz",
   "nav.events": "Olaylar",

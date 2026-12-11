@@ -421,7 +421,7 @@
   "mode.comm_lost": "Communication lost",
   "mode.fault": "UPS fault",
   "mode.mains": "Mains power",
-  "mode.unknown": "No data",
+  "mode.unknown": "Looking for the UPS …",
   "nav.dashboard": "Dashboard",
   "nav.device": "Device",
   "nav.events": "Events",

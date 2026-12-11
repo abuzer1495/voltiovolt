@@ -105,6 +105,8 @@ type AuthInfo struct {
 	PINSet     bool   `json:"pin_set"`
 	Elevated   bool   `json:"elevated"`
 	BlockUntil string `json:"block_until,omitempty"`
+	// AttemptsLeft is the number of incorrect PINs before a block.
+	AttemptsLeft int `json:"attempts_left,omitempty"`
 }
 
 // Manager keeps the IPC connection to vltd.
@@ -494,7 +496,7 @@ func (m *Manager) refreshAuth(ctx context.Context) {
 	m.mu.Lock()
 	m.applyIdleLeft(t, st)
 	was := m.auth
-	m.auth = AuthInfo{PINSet: st.PINSet, Elevated: st.Elevated, BlockUntil: st.BlockUntil}
+	m.auth = AuthInfo{PINSet: st.PINSet, Elevated: st.Elevated, BlockUntil: st.BlockUntil, AttemptsLeft: st.AttemptsLeft}
 	if st.Elevated && !was.Elevated {
 		m.elevAt = m.now()
 	}

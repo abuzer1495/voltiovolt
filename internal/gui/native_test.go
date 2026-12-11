@@ -5,6 +5,7 @@ package gui
 import (
 	"bytes"
 	"image/png"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -152,6 +153,24 @@ func TestMenuActions(t *testing.T) {
 	if strings.Join(opened, ",") != DocsURL+","+SimulatorHelpURL {
 		t.Fatal(opened)
 	}
+	// F1 and Help > Documentation open the section of the current screen
+	// (usability test u13, finding 19).
+	if err := a.SetHelpSection("policy"); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(2 * time.Second)
+	m.MenuAction(ActionDocs)
+	now = now.Add(2 * time.Second)
+	_ = a.OpenDocs()
+	if want := DocsURL + "#10-shutdown-policy-and-notifications"; len(opened) != 4 || opened[2] != want || opened[3] != want {
+		t.Fatal(opened)
+	}
+	if err := a.SetHelpSection("https://evil.example/"); err == nil {
+		t.Fatal("unknown section accepted")
+	}
+	if err := a.SetHelpSection(""); err != nil {
+		t.Fatal(err)
+	}
 	a.SetMenu(MenuState{Texts: map[string]string{"menu.about.text": "VoltioVolt {version} sürüm"}})
 	if len(menus) != 1 || len(menus[0]) != 4 {
 		t.Fatal("menu not set")
@@ -166,6 +185,22 @@ func TestHelpURLs(t *testing.T) {
 	for _, u := range []string{DocsURL, SimulatorHelpURL} {
 		if !strings.HasPrefix(u, "https://github.com/abuzer1495/voltiovolt/") {
 			t.Fatal(u)
+		}
+	}
+	// Each section is a heading of docs/user/README.md.
+	guide, err := os.ReadFile("../../docs/user/README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, a := range HelpSections {
+		found := false
+		for _, line := range strings.Split(string(guide), "\n") {
+			if strings.HasPrefix(line, "## ") && githubAnchor(line[3:]) == a {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("section %s: no heading for %s", k, a)
 		}
 	}
 }
@@ -187,4 +222,19 @@ func TestTrayIconIsAppIcon(t *testing.T) {
 			}
 		}
 	}
+}
+
+// githubAnchor is the anchor that GitHub makes for a heading: lower case,
+// spaces to "-", no punctuation except "-".
+func githubAnchor(h string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(strings.TrimSpace(h)) {
+		switch {
+		case r == ' ':
+			b.WriteByte('-')
+		case r == '-' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9':
+			b.WriteRune(r)
+		}
+	}
+	return "#" + b.String()
 }

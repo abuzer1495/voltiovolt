@@ -483,7 +483,7 @@ Portable mode is the default mode (OD-35). One application, VoltioVolt, contains
 1. Binary: VoltioVolt.exe (Windows) and voltiovolt (Linux). Directory: `cmd/voltiovolt`.
 2. The engine runs the same packages as vltd: Device Manager, Poller, Measurements, Event Engine, Policy Engine, Notification Router, Channels, Store, Vault, audit.
 3. The VLT GUI connects to the engine through an in-process connection: `ipc.PipeListener` makes a `net.Pipe` for each dial (`internal/ipc/pipe.go`). The peer check is `ipc.InProcessCheck` (peer identity `in-process`). Portable mode does not open a named pipe or a Unix socket.
-4. Single instance: only one VoltioVolt process for each user. A second start shows the window of the first process and stops.
+4. Single instance: only one VoltioVolt process for each user. A second start shows the window of the first process and stops. It writes "VoltioVolt runs already …" to stderr and to the log and stops with exit code 3, before its engine starts (no second engine on the UPS port). Test builds (without the `production` tag) use the single instance name `com.voltiovolt.app.dev`, production builds `com.voltiovolt.app`: a test build (for example `--demo`) runs next to a production VoltioVolt.
 5. Start at logon (OD-39): a switch on the General screen. On: make a shortcut in the startup folder of the user (Windows: shell:startup; Linux: ~/.config/autostart/voltiovolt.desktop). Off: delete it. Default: off. This is the only exception in SEC-102.
 
 ### 17.2 Data folder

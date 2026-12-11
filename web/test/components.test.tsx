@@ -99,10 +99,11 @@ describe('PIN screen', () => {
   it('shows the error of vltd (PIN rule)', async () => {
     fake.handlers.SetPIN = () => Promise.reject(fake.goError('invalid'));
     await show(<SetPin />);
-    await type('#set-pin', 'abcdef');
-    await type('#set-again', 'abcdef');
+    await type('#set-pin', 'letmein');
+    await type('#set-again', 'letmein');
     await submit();
-    expect($('[role=alert]').textContent).toBe(t('err.invalid'));
+    // After the GUI checks, "invalid" is the common PIN rule (finding 1).
+    expect($('[role=alert]').textContent).toBe(t('pin.err.weak.common'));
   });
   it('login shows the block time and disables the input', async () => {
     const until = new Date(Date.now() + 30_000).toISOString();

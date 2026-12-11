@@ -255,7 +255,7 @@ var defaultMenuTexts = map[string]string{
 	"menu.help":          "&Help",
 	"menu.help.docs":     "&Documentation (online, English)",
 	"menu.help.about":    "&About VoltioVolt",
-	"menu.about.text":    "VoltioVolt {version}\nVoltioVolt UPS Management\nCopyright VoltioVolt contributors\nLicense: AGPL-3.0-or-later",
+	"menu.about.text":    "VoltioVolt {version}\nVoltioVolt UPS Management\nCopyright VoltioVolt contributors\nLicense: AGPL-3.0-or-later\nSource code: {source}\nLicense text: {license_url}\nDocumentation: {docs}",
 }
 
 // SetMenu sets the menu bar from the front end state.
@@ -266,11 +266,19 @@ func (a *API) SetMenu(st MenuState) {
 	if about == "" {
 		about = defaultMenuTexts["menu.about.text"]
 	}
-	a.m.native.about = strings.ReplaceAll(about, "{version}", Version)
+	a.m.native.about = aboutText(about)
 	a.m.mu.Unlock()
 	if h.Menu != nil {
 		h.Menu(BuildMenu(st, runtime.GOOS))
 	}
+}
+
+// aboutText fills the About text: the version and the links to the
+// source code, the license text and the documentation (usability test
+// u13, finding 32). The native dialog cannot open a link; the General
+// screen has buttons for them.
+func aboutText(s string) string {
+	return strings.NewReplacer("{version}", Version, "{source}", SourceURL, "{license_url}", LicenseURL, "{docs}", DocsURL).Replace(s)
 }
 
 // DefaultMenu is the menu before the front end sends its texts.
@@ -296,7 +304,7 @@ func (m *Manager) MenuAction(action string) {
 		text := m.native.about
 		m.mu.Unlock()
 		if text == "" {
-			text = strings.ReplaceAll(defaultMenuTexts["menu.about.text"], "{version}", Version)
+			text = aboutText(defaultMenuTexts["menu.about.text"])
 		}
 		if h.Info != nil {
 			h.Info("VoltioVolt", text)

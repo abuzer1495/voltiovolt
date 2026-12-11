@@ -1,6 +1,9 @@
 {
   "about.license": "License",
+  "about.docs": "Documentation",
   "about.open": "Open in the web browser",
+  "about.open.docs": "Open the documentation (online, English)",
+  "about.open.license": "Open the license text",
   "about.protocol": "Protocol version",
   "about.source": "Source code",
   "about.version": "VLT GUI version",
@@ -796,7 +799,7 @@
   "menu.help": "&Help",
   "menu.help.docs": "&Documentation (online, English)",
   "menu.help.about": "&About VoltioVolt",
-  "menu.about.text": "VoltioVolt {version}\nVoltioVolt UPS Management\nCopyright VoltioVolt contributors\nLicense: AGPL-3.0-or-later",
+  "menu.about.text": "VoltioVolt {version}\nVoltioVolt UPS Management\nCopyright VoltioVolt contributors\nLicense: AGPL-3.0-or-later\nSource code: {source}\nLicense text: {license_url}\nDocumentation: {docs}",
   "wizard.step.scan": "UPS port: scan",
   "wizard.step.email2": "E-mail: account and test",
   "wizard.summary.port": "UPS port",

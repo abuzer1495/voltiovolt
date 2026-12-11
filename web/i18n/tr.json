@@ -1,6 +1,9 @@
 {
   "about.license": "Lisans",
+  "about.docs": "Belgeler",
   "about.open": "Web tarayıcısında aç",
+  "about.open.docs": "Belgeleri aç (çevrimiçi, İngilizce)",
+  "about.open.license": "Lisans metnini aç",
   "about.protocol": "Protokol sürümü",
   "about.source": "Kaynak kodu",
   "about.version": "VLT GUI sürümü",
@@ -796,7 +799,7 @@
   "menu.help": "&Yardım",
   "menu.help.docs": "&Belgeler (çevrimiçi, İngilizce)",
   "menu.help.about": "VoltioVolt &hakkında",
-  "menu.about.text": "VoltioVolt {version}\nVoltioVolt UPS Yönetimi\nTelif hakkı VoltioVolt katkıda bulunanlar\nLisans: AGPL-3.0-or-later",
+  "menu.about.text": "VoltioVolt {version}\nVoltioVolt UPS Yönetimi\nTelif hakkı VoltioVolt katkıda bulunanlar\nLisans: AGPL-3.0-or-later\nKaynak kodu: {source}\nLisans metni: {license_url}\nBelgeler: {docs}",
   "wizard.step.scan": "UPS portu: tara",
   "wizard.step.email2": "E-posta: hesap ve test",
   "wizard.summary.port": "UPS portu",

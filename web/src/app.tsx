@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ComponentType } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { CountdownBanner, DemoBanner, DemoShutdownBanner, FallbackBanner, TestBanner, TestShutdownBanner } from './banners';
+import { CountdownBanner, DemoBanner, DemoShutdownBanner, FallbackBanner, PowerBanner, TestBanner, TestShutdownBanner } from './banners';
 import { ConnProblem, ConnState } from './components';
 import { api } from './api';
 import { t, useLang } from './i18n';
@@ -21,7 +21,7 @@ import { Simple } from './screens/simple';
 import { ScaleNotice } from './screens/scalechoice';
 import { watchScale } from './scale';
 import { applyDemoNav } from './demonav';
-import { onWizard, watchNative } from './native';
+import { onWizard, setHelpScreen, watchNative } from './native';
 import { NavIcon } from './navicons';
 import { app, lock, refreshAuth, start, watchInput } from './state';
 import { useStore } from './store';
@@ -87,6 +87,10 @@ export function App() {
     watchNative();
     onWizard(() => startWizard(app.get().auth && !app.get().auth?.pin_set ? 'pin' : undefined));
   }, []);
+  // F1 opens the user guide at the section of the current screen.
+  useEffect(() => {
+    setHelpScreen(wiz.open ? 'wizard' : simple ? 'simple' : route);
+  }, [route, simple, wiz.open]);
   const toggleNav = () => {
     const c = !collapsed;
     setCollapsed(c);
@@ -144,7 +148,8 @@ export function App() {
           // One place for the Simple / Expert switch in both modes, in the
           // header (usability test u13, finding 29: Expert had it in the
           // header, Simple at the end of the screen).
-          <button type="button" class="mode-switch" onClick={() => void setMode(simple ? 'expert' : 'simple')}>
+          <button type="button" class="mode-switch" disabled={!!auth?.pin_set && !elevated} title={auth?.pin_set && !elevated ? t('locked.need') : undefined}
+            onClick={() => void setMode(simple ? 'expert' : 'simple')}>
             {t(simple ? 'mode.ui.to_expert' : 'mode.ui.to_simple')}
           </button>
         ) : null}
@@ -214,6 +219,7 @@ export function App() {
                 <TestBanner test={!!s.status?.test || s.status?.device?.config?.transport === 'test'} />
                 <TestShutdownBanner message={s.status?.test_message} />
                 <FallbackBanner fallback={!!s.policy?.fallback} />
+                <PowerBanner s={s.status} countdown={!!s.countdown?.active} />
                 <CountdownBanner cd={s.countdown} elevated={elevated} lowBattery={!!s.status?.ups?.low_battery} />
                 {lockScreen ? (
                   <section class="card lock-screen" aria-labelledby="lock-screen-title">

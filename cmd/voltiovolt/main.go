@@ -182,7 +182,56 @@ func startEngine(dir string, log *slog.Logger, closer io.Closer, listen func() (
 	return d, nil
 }
 
+// secondInstanceExit is the exit code when VoltioVolt runs already: this
+// start shows the window of the running VoltioVolt and stops.
+const secondInstanceExit = 3
+
+// singleInstance is the single instance option of the application.
+func singleInstance() *application.SingleInstanceOptions {
+	return &application.SingleInstanceOptions{
+		UniqueID: instanceID,
+		ExitCode: secondInstanceExit,
+		OnSecondInstanceLaunch: func(application.SecondInstanceData) {
+			if w := application.Get().Window.Current(); w != nil {
+				w.Show()
+				w.Focus()
+			}
+		},
+	}
+}
+
+// alreadyRunningText is the message of a second start (finding 24: a
+// second start stopped without a message, after it had started a second
+// engine on the same UPS port).
+func alreadyRunningText(id string) string {
+	return fmt.Sprintf("VoltioVolt runs already (single instance %s). This start shows its window and stops with exit code %d. "+
+		"Quit the running VoltioVolt from its tray menu first, or use a test build (its single instance name is different).",
+		id, secondInstanceExit)
+}
+
+// handOver tells the user that VoltioVolt runs already and gives the
+// start to the running instance. It does not return.
+func handOver(dir string) {
+	msg := alreadyRunningText(instanceID)
+	fmt.Fprintln(os.Stderr, "VoltioVolt:", msg)
+	if log, closer, err := logging.Open(dir); err == nil {
+		log.Warn("second start", "message", msg)
+		_ = closer.Close()
+	}
+	// application.New finds the running instance, sends it this start and
+	// exits with secondInstanceExit.
+	application.New(application.Options{Name: appName, SingleInstance: singleInstance()})
+	// The running instance stopped in the meantime.
+	fmt.Fprintln(os.Stderr, "VoltioVolt: the running VoltioVolt stopped; start VoltioVolt again")
+	os.Exit(secondInstanceExit)
+}
+
 func run(dir string, opt demoOpts) error {
+	// The check is before the engine starts: a second engine would open
+	// the UPS port and the data folder of the running one.
+	if instanceRunning(instanceID) {
+		handOver(dir)
+	}
 	log, closer, err := logging.Open(dir)
 	if err != nil {
 		return fmt.Errorf("logging: %w", err)
@@ -252,16 +301,8 @@ func run(dir string, opt demoOpts) error {
 		Assets: application.AssetOptions{
 			Handler: cspHandler(application.BundledAssetFileServer(dist)),
 		},
-		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "com.voltiovolt.app",
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
-				if w := application.Get().Window.Current(); w != nil {
-					w.Show()
-					w.Focus()
-				}
-			},
-		},
-		OnShutdown: func() { stopAll() },
+		SingleInstance: singleInstance(),
+		OnShutdown:     func() { stopAll() },
 	})
 	m.SetEmitter(emitter{app})
 	m.SetOpenURL(app.Browser.OpenURL)
@@ -278,8 +319,16 @@ func run(dir string, opt demoOpts) error {
 	})
 	var hinted sync.Once
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
-		win.Hide()
 		e.Cancel()
+		if closeAction(trayHost()) == closeMinimise {
+			// No tray host (Linux desktop without a StatusNotifier
+			// panel): a hidden window cannot come back, because there
+			// is no tray icon. Minimise it, so that the taskbar or
+			// Alt+Tab can restore it (usability test u13, finding 14).
+			win.Minimise()
+			return
+		}
+		win.Hide()
 		hinted.Do(func() {
 			showStillMonitoring(app, dir, m.TrayTexts())
 		})
@@ -298,6 +347,25 @@ func run(dir string, opt demoOpts) error {
 	setupTray(app, win, m, api, func() { confirmAndQuit(app, m.TrayTexts(), stopAll) })
 	go m.Run(ctx)
 	return app.Run()
+}
+
+// Results of closeAction.
+const (
+	closeHide     = "hide"     // hide the window; the tray icon restores it
+	closeMinimise = "minimise" // no tray icon: minimise the window
+)
+
+// trayHost reports whether a tray icon is visible. A variable, so that a
+// test can replace it.
+var trayHost = trayHostPresent
+
+// closeAction is the action of a window close: hide the window only when a
+// tray icon can restore it.
+func closeAction(trayVisible bool) string {
+	if trayVisible {
+		return closeHide
+	}
+	return closeMinimise
 }
 
 // watchWindow sends gui.EventWindow when the window is minimised, hidden

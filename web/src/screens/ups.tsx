@@ -50,6 +50,27 @@ export function resultText(r: UPSControlResult, action: string): string {
   return t(r.verified ? 'ups.r.verified' : 'ups.r.notverified', { action, sends: r.sends });
 }
 
+/**
+ * BusyNote tells which command runs, with the seconds since the click
+ * (usability test u13, finding 21: the buttons were disabled for some
+ * seconds with only a general text at the end of the screen, and a
+ * second click was ignored without a message). It is shown in the card
+ * of the pressed button.
+ */
+export function BusyNote({ action, since }: { action: string; since: number }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const s = Math.max(0, Math.floor((now - since) / 1000));
+  return (
+    <p class="msg msg-info busy" role="status" aria-live="polite">
+      <span aria-hidden="true">⏳</span> {t('ups.busy.action', { action, s })}
+    </p>
+  );
+}
+
 export function UPSControl() {
   const s = useStore(app);
   const elevated = !!s.auth?.elevated;
@@ -59,6 +80,8 @@ export function UPSControl() {
   const [low, setLow] = useState(false);
   const [lowText, setLowText] = useState('');
   const [busy, setBusy] = useState(false);
+  // The command that runs: its name and its card, for BusyNote.
+  const [running, setRunning] = useState<{ action: string; card: 'test' | 'beeper'; since: number } | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   // After a test request: read the capabilities until the last test
   // result changes, so the result shows a few seconds after the end of
@@ -84,8 +107,9 @@ export function UPSControl() {
   }, [watch]);
   const has = (f: string) => !!caps?.functions?.includes(f);
   const off = (f: string) => !elevated || !has(f) || busy;
-  async function run(p: () => Promise<UPSControlResult>, action: string) {
+  async function run(p: () => Promise<UPSControlResult>, action: string, card: 'test' | 'beeper' = 'test') {
     setBusy(true);
+    setRunning({ action, card, since: Date.now() });
     setMsg(null);
     try {
       const before = caps?.last_test?.end ?? '';
@@ -97,6 +121,7 @@ export function UPSControl() {
       setMsg({ kind: 'error', text: errText(errorCode(e)) });
     } finally {
       setBusy(false);
+      setRunning(null);
       void load();
     }
   }
@@ -141,6 +166,7 @@ export function UPSControl() {
             onConfirm={() => { const k = ask; setAsk(null); void run(() => api.upsTestStart(k, k === 'minutes' ? n : 0, START_TEXT), k === 'minutes' ? t('ups.act.minutes', { n }) : t('ups.test.10s')); }}
             onCancel={() => setAsk(null)} />
         ) : null}
+        {running?.card === 'test' ? <BusyNote action={running.action} since={running.since} /> : null}
         <h4>{t('ups.last')}</h4>
         {lt ? (
           <p>
@@ -155,11 +181,13 @@ export function UPSControl() {
       <section class="card" aria-labelledby="ups-beeper-title">
         <h3 id="ups-beeper-title">{t('ups.beeper')}</h3>
         <div class="buttons">
-          <button type="button" disabled={off('beeper')} onClick={() => void run(() => api.upsBeeperSet(true), t('ups.beeper.on'))}>{t('ups.beeper.on')}</button>
-          <button type="button" disabled={off('beeper')} onClick={() => void run(() => api.upsBeeperSet(false), t('ups.beeper.off'))}>{t('ups.beeper.off')}</button>
+          <button type="button" disabled={off('beeper')} aria-busy={running?.action === t('ups.beeper.on') || undefined}
+            onClick={() => void run(() => api.upsBeeperSet(true), t('ups.beeper.on'), 'beeper')}>{t('ups.beeper.on')}</button>
+          <button type="button" disabled={off('beeper')} aria-busy={running?.action === t('ups.beeper.off') || undefined}
+            onClick={() => void run(() => api.upsBeeperSet(false), t('ups.beeper.off'), 'beeper')}>{t('ups.beeper.off')}</button>
         </div>
+        {running?.card === 'beeper' ? <BusyNote action={running.action} since={running.since} /> : null}
       </section>
-      {busy ? <p role="status">{t('ups.busy')}</p> : null}
       {msg ? <p role={msg.kind === 'error' ? 'alert' : 'status'} class={'msg msg-' + msg.kind}>{msg.text}</p> : null}
     </div>
   );

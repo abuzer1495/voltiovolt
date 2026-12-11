@@ -6,7 +6,7 @@ This guide is for developers. Users download the pre-release "Test build" (tag `
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| Go | 1.27.4 (`toolchain go1.27.4` in each `go.mod`) | |
+| Go | 1.27.5 (`toolchain go1.27.5` in each `go.mod`) | |
 | Node.js and npm | Node.js 24 | Only for the front end in `web/` |
 | Linux packages (Debian, Ubuntu) | | `build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libx11-dev`. Only for VoltioVolt and vlt-gui (cgo, GTK 4, WebKitGTK 6.0). |
 | Windows | Windows 10 or 11, x64 | No C compiler: VoltioVolt builds with `CGO_ENABLED=0`. The WebView2 Runtime is necessary to run it. |

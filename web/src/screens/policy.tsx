@@ -2,6 +2,7 @@
 // Shutdown Policy screen (TASK 03-00-00-006).
 // WARNING: This screen controls the automatic shutdown of the computer.
 import { useEffect, useState } from 'preact/hooks';
+import { eventTypeText } from './dashboard';
 import { api, errorCode, type Countdown, type PolicyInfo, type SimResult } from '../api';
 import { Badge, Confirm, errText } from '../components';
 import { HelpLine } from '../help';
@@ -46,7 +47,7 @@ export function UPSOffNote({ form }: { form: Record<string, string | boolean> })
   );
 }
 
-export function PolicyForm({ p, onSaved, onChange }: { p: PolicyInfo; onSaved: (p: PolicyInfo) => void; onChange?: () => void }) {
+export function PolicyForm({ p, onSaved, onChange, onCancel }: { p: PolicyInfo; onSaved: (p: PolicyInfo) => void; onChange?: () => void; onCancel?: () => void }) {
   const [form, setFormState] = useState(formOf(p));
   // Each edit tells the parent: a Simulation result is for the saved
   // values, not for the changed form.
@@ -115,13 +116,48 @@ export function PolicyForm({ p, onSaved, onChange }: { p: PolicyInfo; onSaved: (
           </>
         );
       })}
-      <button type="submit" class="primary">{t('common.save')}</button>
+      <div class="row">
+        <button type="submit" class="primary">{t('common.save')}</button>
+        {onCancel ? <button type="button" onClick={onCancel}>{t('common.cancel')}</button> : null}
+      </div>
       {err ? <p role="alert" class="msg msg-error">{err}</p> : null}
     </form>
   );
 }
 
+/** known gives the text of an i18n key, or null when the key is not known. */
+function known(key: string): string | null {
+  const s = t(key);
+  return s === key ? null : s;
+}
+
+/**
+ * stepDetail is the text of a Simulation step detail. vltd gives codes
+ * (Event types, trigger names, the action); the GUI shows the plain
+ * names (usability test u13, finding 5). Other details, for example an
+ * error text, stay as they are.
+ */
+export function stepDetail(kind: string, detail: string): string {
+  switch (kind) {
+    case 'event':
+      return eventTypeText(detail);
+    case 'trigger':
+    case 'countdown_start':
+      return known('trigger.' + detail) ?? detail;
+    case 'shutdown_request':
+      return known('sim.action.' + detail) ?? detail;
+    case 'cancel':
+      return known('sim.cancel.' + detail) ?? detail;
+    case 'cancel_refused':
+      return detail === 'LOW_BATTERY active' ? t('sim.cancel_refused.low_battery') : detail;
+    case 'ups_off':
+      return detail === 'started' ? t('sim.ups_off.started') : detail;
+  }
+  return detail;
+}
+
 export function SimView({ r }: { r: SimResult }) {
+  const passed = r.scenarios.filter((s) => s.pass).length;
   return (
     <div class="sim">
       <p role="status">
@@ -131,12 +167,13 @@ export function SimView({ r }: { r: SimResult }) {
       {r.os_shutdown ? (
         <section class="scenario" aria-labelledby="sc-os-shutdown">
           <h4 id="sc-os-shutdown">
-            {t('sim.os_shutdown')}{' '}
+            {t('sim.check')}: {t('sim.os_shutdown')}{' '}
             {r.os_shutdown.pass ? <Badge kind="ok" icon="✓" text={t('sim.passed')} /> : <Badge kind="crit" icon="✕" text={t('sim.failed')} />}
           </h4>
           {!r.os_shutdown.pass ? <p role="alert" class="msg msg-error">{t('sim.os_shutdown.error')}</p> : null}
         </section>
       ) : null}
+      <p class="small" id="sim-count">{t('sim.count', { passed, n: r.scenarios.length })}</p>
       {r.scenarios.map((s) => (
         <section class="scenario" aria-labelledby={'sc-' + s.name}>
           <h4 id={'sc-' + s.name}>
@@ -152,7 +189,7 @@ export function SimView({ r }: { r: SimResult }) {
             {s.steps.map((st) => (
               <li>
                 <span class="vt">{t('sim.at', { s: st.t })}</span> {t('sim.k.' + st.kind)}
-                {st.detail ? ': ' + st.detail : ''}
+                {st.detail ? ': ' + stepDetail(st.kind, st.detail) : ''}
               </li>
             ))}
           </ol>
@@ -172,6 +209,17 @@ export function currentSim(sim: SimResult | null, p: PolicyInfo | null, dirty: b
   if (!p || dirty) return null;
   const r = sim ?? p.last_simulation?.result ?? null;
   return r && r.version === p.version ? r : null;
+}
+
+/**
+ * simStale is true when the stored last Simulation is not for the values
+ * on the screen: it is for an older policy version, or the edit form has
+ * an unsaved change (usability test u13, finding 4: the line "Last
+ * Simulation: passed" stayed after a change and looked valid).
+ */
+export function simStale(p: PolicyInfo | null, dirty: boolean): boolean {
+  const ls = p?.last_simulation;
+  return !!ls && (dirty || ls.version !== p!.version);
 }
 
 export function ShutdownStatus({ cd }: { cd: Countdown | null }) {
@@ -246,11 +294,12 @@ export function Policy() {
                 </div>
               ))}
             </dl>
-            <p class="small">
+            <p class="small" data-stale={simStale(p, dirty) ? 'true' : undefined}>
               {t('policy.lastsim')}{' '}
               {p.last_simulation
                 ? `${t(p.last_simulation.passed ? 'sim.passed' : 'sim.failed')} · ${t('sim.version', { version: p.last_simulation.version.slice(0, 12) })} · ${time(p.last_simulation.time)}`
                 : DASH}
+              {simStale(p, dirty) ? <> · <Badge kind="warn" icon="⚠" text={t('policy.lastsim.stale')} /></> : null}
             </p>
             {!elevated ? <p class="note">{t('locked.need')}</p> : null}
             <div class="row">
@@ -274,7 +323,7 @@ export function Policy() {
           {edit && elevated && !p.fallback ? (
             <section class="card" aria-labelledby="edit-title">
               <h3 id="edit-title">{t('policy.edit')}</h3>
-              <PolicyForm p={p} onChange={() => setDirty(true)}
+              <PolicyForm p={p} onChange={() => setDirty(true)} onCancel={() => { setEdit(false); setDirty(false); }}
                 onSaved={(np) => { app.set({ policy: np }); setEdit(false); setDirty(false); setSim(null); setMsg({ kind: 'warn', text: t('policy.saved') }); refreshPolicy(); }} />
             </section>
           ) : null}

@@ -126,7 +126,14 @@ export function onWizard(f: () => void): void {
 /** menuAction runs a command of the menu bar in the front end. */
 export function menuAction(a: unknown): void {
   if (a === 'mode:simple' || a === 'mode:expert') {
-    void setMode(a === 'mode:simple' ? 'simple' : 'expert');
+    // While locked the mode does not change (usability test u13, finding
+    // 13): send the menu again, so that its radio item shows the real mode.
+    void setMode(a === 'mode:simple' ? 'simple' : 'expert').then((ok) => {
+      if (!ok) {
+        lastMenu = '';
+        sendMenu();
+      }
+    });
   } else if (a === 'wizard') {
     wizard?.();
   } else if (typeof a === 'string' && a.startsWith('scale:')) {

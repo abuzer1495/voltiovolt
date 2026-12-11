@@ -471,6 +471,8 @@
   "notify.telegram.token": "Bot token",
   "notify.test": "Send test message",
   "notify.test.sent": "The test message was sent.",
+  "notify.test.telegram.notoken": "Save the bot token first. Then pair a chat and send the test message again.",
+  "notify.test.telegram.nochat": "Pair a Telegram chat first (see \"Pair a chat\" below). Then send the test message again.",
   "pin.again": "Enter the PIN again",
   "pin.change.button": "Change PIN",
   "pin.change.title": "Change PIN",

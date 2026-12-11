@@ -471,6 +471,8 @@
   "notify.telegram.token": "Bot belirteci",
   "notify.test": "Test mesajı gönder",
   "notify.test.sent": "Test mesajı gönderildi.",
+  "notify.test.telegram.notoken": "Önce bot belirtecini kaydedin. Sonra bir sohbet eşleştirin ve test mesajını yeniden gönderin.",
+  "notify.test.telegram.nochat": "Önce bir Telegram sohbeti eşleştirin (aşağıda \"Sohbet eşleştir\"). Sonra test mesajını yeniden gönderin.",
   "pin.again": "PIN'i yeniden girin",
   "pin.change.button": "PIN değiştir",
   "pin.change.title": "PIN değiştir",

@@ -169,6 +169,7 @@
   "dash.output_voltage": "Output voltage",
   "dash.policy": "Shutdown Policy:",
   "dash.runtime": "Runtime",
+  "dash.runtime.none": "The UPS does not report the runtime.",
   "dash.temperature": "Temperature",
   "dash.values": "Values",
   "dash.alarm.problem": "Problem: act now",

@@ -496,6 +496,7 @@
   "pin.rules.title": "PIN rules",
   "pin.set.button": "Set PIN",
   "pin.set.done": "The PIN is set.",
+  "pin.set.locked": "The PIN is set. Unlock with the new PIN.",
   "pin.set.intro": "Set a PIN for VLT. You need the PIN to change Settings and the Shutdown Policy.",
   "pin.set.title": "Set PIN",
   "policy.action.hibernate": "Hibernate",

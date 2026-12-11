@@ -155,6 +155,8 @@
   "dash.battery_charge_estimate": "Akü doluluğu",
   "dash.battery_voltage": "Akü gerilimi",
   "dash.estimate": "tahmin",
+  "dash.per_cell": "hücre başına",
+  "dash.per_cell.help": "Bu UPS tüm akünün değil, tek bir akü hücresinin gerilimini bildirir.",
   "dash.events": "Son 10 Olay",
   "dash.input_frequency": "Giriş frekansı",
   "dash.input_voltage": "Giriş gerilimi",

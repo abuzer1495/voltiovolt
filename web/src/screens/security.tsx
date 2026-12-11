@@ -101,8 +101,13 @@ export function AuditLog() {
     try {
       const r = await api.audit(after, AUDIT_PAGE);
       setRows((o) => (reset ? r.rows ?? [] : [...o, ...(r.rows ?? [])]));
+      const got = r.rows ?? [];
       setNext(r.next);
-      setDone(!r.next);
+      // audit.list gives next = the last seq, also on the last page (and
+      // next = after for an empty page), so "!r.next" was never true after
+      // the first entries: "Load more entries" stayed for ever (usability
+      // test u13, finding 23). A page with fewer rows than asked is the end.
+      setDone(got.length < AUDIT_PAGE || !r.next);
     } catch (e) {
       setErr(errText(errorCode(e)));
     }
@@ -138,7 +143,11 @@ export function AuditLog() {
           ))}
         </tbody>
       </table>
-      <button type="button" disabled={done} onClick={() => void load(next, false)}>{t(done ? 'audit.end' : 'audit.more')}</button>
+      {done ? (
+        <p class="small" role="status">{t('audit.end.n', { n: rows.length })}</p>
+      ) : (
+        <button type="button" onClick={() => void load(next, false)}>{t('audit.more')}</button>
+      )}
     </section>
   );
 }

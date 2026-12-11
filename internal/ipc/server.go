@@ -654,7 +654,9 @@ func (cn *conn) dispatch(ctx context.Context, req wire.Request, pinSet, elev boo
 		// VLT-IS-006 Q-IA-1: Settings with the key prefix "ui." are not
 		// security Settings. They need a set PIN only. All other keys need
 		// the elevated state. Both cases write an audit entry.
-		if !elev && !IsUISetting(p.Key) {
+		// Exception: the interface mode ui.mode needs the elevated state
+		// (usability test u13, finding 13: the lock did not protect it).
+		if !elev && (!IsUISetting(p.Key) || p.Key == store.SettingUIMode) {
 			cn.record(ctx, "settings_set", p.Key, "failure", map[string]any{"reason": "not elevated"})
 			return nil, &wire.Error{Code: wire.CodeNotElevated, Message: "enter the PIN first"}
 		}

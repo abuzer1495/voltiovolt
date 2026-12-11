@@ -20,10 +20,24 @@ import (
 
 // Help links of the menu (step 2.1) and of F1 (step 4). They open in the
 // web browser of the OS; the window never loads remote content (SEC-095).
+// The user guide is in English only (there is no Turkish guide); the menu
+// texts tell this (usability test u13, finding 19).
 const (
-	DocsURL          = SourceURL + "/tree/main/docs/user"
+	DocsURL          = SourceURL + "/blob/main/docs/user/README.md"
 	SimulatorHelpURL = SourceURL + "/blob/main/docs/user/simulator.md"
 )
+
+// HelpSections are the sections of the user guide for F1 and Help >
+// Documentation: the front end sends the section of the current screen
+// (SetHelpSection). Only these anchors are used.
+var HelpSections = map[string]string{
+	"wizard":    "#3-setup-wizard",
+	"pin":       "#4-pin",
+	"interface": "#5-interface",
+	"history":   "#9-history",
+	"policy":    "#10-shutdown-policy-and-notifications",
+	"vault":     "#11-data-folder-and-vault",
+}
 
 // EventMenu is the Wails event of a menu command for the front end. The
 // data is the action: "mode:simple", "mode:expert", "scale:<value>" or
@@ -61,6 +75,7 @@ type nativeState struct {
 	hooks    NativeHooks
 	lastDocs time.Time
 	about    string
+	section  string
 }
 
 // SetNativeHooks sets the native functions (after the Wails window is made).
@@ -236,11 +251,11 @@ var defaultMenuTexts = map[string]string{
 	"menu.view.scale":    "&Interface size",
 	"menu.tools":         "&Tools",
 	"menu.tools.wizard":  "&Setup wizard",
-	"menu.tools.simhelp": "Simulator &help",
+	"menu.tools.simhelp": "Simulator &help (online, English)",
 	"menu.help":          "&Help",
-	"menu.help.docs":     "&Documentation",
+	"menu.help.docs":     "&Documentation (online, English)",
 	"menu.help.about":    "&About VoltioVolt",
-	"menu.about.text":    "VoltioVolt {version}\nVoltioVolt UPS Management\nCopyright VoltioVolt contributors\nLicense: AGPL-3.0-or-later",
+	"menu.about.text":    "VoltioVolt {version}\nVoltioVolt UPS Management\nCopyright VoltioVolt contributors\nLicense: AGPL-3.0-or-later\nSource code: {source}\nLicense text: {license_url}\nDocumentation: {docs}",
 }
 
 // SetMenu sets the menu bar from the front end state.
@@ -251,11 +266,19 @@ func (a *API) SetMenu(st MenuState) {
 	if about == "" {
 		about = defaultMenuTexts["menu.about.text"]
 	}
-	a.m.native.about = strings.ReplaceAll(about, "{version}", Version)
+	a.m.native.about = aboutText(about)
 	a.m.mu.Unlock()
 	if h.Menu != nil {
 		h.Menu(BuildMenu(st, runtime.GOOS))
 	}
+}
+
+// aboutText fills the About text: the version and the links to the
+// source code, the license text and the documentation (usability test
+// u13, finding 32). The native dialog cannot open a link; the General
+// screen has buttons for them.
+func aboutText(s string) string {
+	return strings.NewReplacer("{version}", Version, "{source}", SourceURL, "{license_url}", LicenseURL, "{docs}", DocsURL).Replace(s)
 }
 
 // DefaultMenu is the menu before the front end sends its texts.
@@ -273,7 +296,7 @@ func (m *Manager) MenuAction(action string) {
 			h.Quit()
 		}
 	case ActionDocs:
-		_ = m.openDocs(DocsURL)
+		_ = m.openDocs(m.docsURL())
 	case ActionSimHelp:
 		_ = m.openDocs(SimulatorHelpURL)
 	case ActionAbout:
@@ -281,7 +304,7 @@ func (m *Manager) MenuAction(action string) {
 		text := m.native.about
 		m.mu.Unlock()
 		if text == "" {
-			text = strings.ReplaceAll(defaultMenuTexts["menu.about.text"], "{version}", Version)
+			text = aboutText(defaultMenuTexts["menu.about.text"])
 		}
 		if h.Info != nil {
 			h.Info("VoltioVolt", text)
@@ -321,5 +344,26 @@ func (m *Manager) openDocs(u string) error {
 	return nil
 }
 
-// OpenDocs opens the documentation (F1, step 4).
-func (a *API) OpenDocs() error { return a.m.openDocs(DocsURL) }
+// docsURL is the user guide at the section of the current screen.
+func (m *Manager) docsURL() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return DocsURL + HelpSections[m.native.section]
+}
+
+// OpenDocs opens the documentation (F1, step 4) at the section of the
+// current screen.
+func (a *API) OpenDocs() error { return a.m.openDocs(a.m.docsURL()) }
+
+// SetHelpSection sets the section of the user guide for F1 and Help >
+// Documentation (a key of HelpSections, or "" for the start of the
+// guide). An unknown section is refused.
+func (a *API) SetHelpSection(section string) error {
+	if _, ok := HelpSections[section]; section != "" && !ok {
+		return &Error{Code: wire.CodeInvalid}
+	}
+	a.m.mu.Lock()
+	a.m.native.section = section
+	a.m.mu.Unlock()
+	return nil
+}

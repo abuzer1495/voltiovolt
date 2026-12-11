@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Dashboard (TASK 03-00-00-004 step 1): mode, values, the last 10 Events.
+import { CommLostHelp } from '../commhelp';
 import type { StatusPush, VltEvent } from '../api';
 import { Badge } from '../components';
 import { DASH, time, value } from '../format';
 import { has, t } from '../i18n';
 import { app } from '../state';
 import { useStore } from '../store';
+import { health } from './simple';
 
 export type Mode = 'mains' | 'battery' | 'bypass' | 'fault' | 'comm_lost' | 'unknown';
 
-/** modeOf returns the UPS mode of a status push. */
+/**
+ * modeOf returns the UPS mode of a status push. 'unknown' is the start:
+ * no status push yet, or vltd looks for the UPS ("detecting"). The GUI
+ * shows "Looking for the UPS …" for it, not "No data" (usability test
+ * u13, finding 17).
+ */
 export function modeOf(s: StatusPush | null): Mode {
   if (!s) return 'unknown';
   // "detecting": vltd looks for the UPS (start); there are no values yet.
@@ -28,7 +35,7 @@ const MODE_ICON: Record<Mode, string> = {
   bypass: '↷',
   fault: '⚠',
   comm_lost: '⨯',
-  unknown: '?',
+  unknown: '⌛',
 };
 const MODE_KIND: Record<Mode, 'ok' | 'warn' | 'crit' | 'info'> = {
   mains: 'ok',
@@ -38,6 +45,34 @@ const MODE_KIND: Record<Mode, 'ok' | 'warn' | 'crit' | 'info'> = {
   comm_lost: 'crit',
   unknown: 'info',
 };
+
+// The mode line already shows these states. The alarm banner shows only
+// the other conditions.
+const MODE_REASONS = new Set(['health.on_battery', 'health.comm_lost', 'health.detecting', 'health.bypass', 'health.fault', 'health.good.sentence', 'health.countdown']);
+
+/**
+ * AlarmBanner shows the active WARNING and CRITICAL conditions that the
+ * mode line does not show, for example an overload or a high temperature
+ * while the UPS is on mains power (usability test u13, finding 16). The
+ * rules are the same as the status card of Simple mode (health()).
+ */
+export function AlarmBanner({ s }: { s: StatusPush | null }) {
+  const h = health(s, null);
+  const reasons = h.reasons.filter((r) => !MODE_REASONS.has(r.key));
+  if (h.level === 'good' || reasons.length === 0) return null;
+  const crit = h.level === 'problem';
+  return (
+    <div class={'banner ' + (crit ? 'banner-crit' : 'banner-warn')} role="alert" id="dash-alarm">
+      <span aria-hidden="true" class="banner-icon">{crit ? '⛔' : '⚠'}</span>
+      <div>
+        <strong>{t(crit ? 'dash.alarm.problem' : 'dash.alarm.attention')}</strong>
+        <ul class="banner-list">
+          {reasons.map((r) => <li>{t(r.key, r.vars)}</li>)}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 export function ModeView({ mode }: { mode: Mode }) {
   return (
@@ -74,6 +109,22 @@ export function liveValues(s: StatusPush | null): StatusPush['measurements'] {
   return s.measurements ?? {};
 }
 
+/** PER_CELL_MAX_V: a battery voltage below this is the voltage of one
+ * cell (on-line Megatec UPS models report it so in Q1); a battery block
+ * is about 12 V. */
+export const PER_CELL_MAX_V = 5;
+
+/**
+ * shownRows are the value rows (usability test u13, finding 30: the
+ * wizard showed "Battery charge" twice, the reported charge and the
+ * estimate, both with the same name). The estimate is shown only when
+ * the UPS does not report the charge, so there is one charge row.
+ */
+export function shownRows(m: StatusPush['measurements']): typeof ROWS {
+  return ROWS.filter((r) => r.name !== 'battery.charge' || !m['battery.charge_estimate'] || m['battery.charge'])
+    .filter((r) => r.name !== 'battery.charge_estimate' || (!m['battery.charge'] && m['battery.charge_estimate']));
+}
+
 /**
  * runtimeMissing tells that the UPS is connected and gives values, but no
  * runtime (many Megatec UPS models do not report it). Usability test u13,
@@ -88,6 +139,8 @@ export function runtimeMissing(s: StatusPush | null): boolean {
 export function Values({ s }: { s: StatusPush | null }) {
   const noRuntime = runtimeMissing(s);
   const m = liveValues(s);
+  const bv = m['battery.voltage']?.value;
+  const perCell = bv !== undefined && bv > 0 && bv < PER_CELL_MAX_V;
   return (
     <>
       {s && modeOf(s) === 'comm_lost' ? (
@@ -95,13 +148,15 @@ export function Values({ s }: { s: StatusPush | null }) {
           {t('dash.stale')}
         </p>
       ) : null}
+      {s && modeOf(s) === 'comm_lost' ? <CommLostHelp s={s} /> : null}
       <dl class="values">
-        {ROWS.map((r) => (
+        {shownRows(m).map((r) => (
           <div class="value">
             <dt>{t(r.key)}</dt>
             <dd title={r.name === 'battery.runtime' && noRuntime ? t('dash.runtime.none') : undefined}>
-              {value(m[r.name], r.digits, r.name === 'battery.runtime' ? t('unit.min') : undefined)}
+              {value(m[r.name], r.name === 'battery.voltage' && perCell ? 2 : r.digits, r.name === 'battery.runtime' ? t('unit.min') : undefined)}
               {r.note && m[r.name] ? <span class="small"> ({t(r.note)})</span> : null}
+              {r.name === 'battery.voltage' && perCell ? <span class="small per-cell" title={t('dash.per_cell.help')}> ({t('dash.per_cell')})</span> : null}
               {r.name === 'battery.runtime' && noRuntime ? <span class="small runtime-none"> ({t('dash.runtime.none')})</span> : null}
             </dd>
           </div>
@@ -178,6 +233,7 @@ export function Dashboard() {
     <div class="screen">
       <h2>{t('nav.dashboard')}</h2>
       <ModeView mode={mode} />
+      <AlarmBanner s={s.status} />
       <section class="card" aria-labelledby="values-title">
         <h3 id="values-title">{t('dash.values')}</h3>
         <Values s={s.status} />

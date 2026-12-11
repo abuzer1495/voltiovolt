@@ -2,7 +2,7 @@
 // The GUI state: connection, auth, the last push messages of vltd.
 import { api, events, on, type AuthInfo, type ConnInfo, type Countdown, type PolicyInfo, type StatusPush, type VltEvent } from './api';
 import { lang, onLangChange, osLang, setLang, t, type Lang } from './i18n';
-import { loadMode } from './mode';
+import { loadMode, setModeLock } from './mode';
 import { apply as applyScale, loadScale } from './scale';
 import { createStore } from './store';
 
@@ -22,6 +22,12 @@ export const app = createStore<AppState>({
   countdown: null,
   events: [],
   policy: null,
+});
+
+// The lock protects the interface mode (usability test u13, finding 13).
+setModeLock(() => {
+  const a = app.get().auth;
+  return !!a?.pin_set && !a.elevated;
 });
 
 /**

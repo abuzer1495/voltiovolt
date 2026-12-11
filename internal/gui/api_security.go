@@ -56,14 +56,20 @@ func (a *API) SetSetting(key string, value any) error {
 
 // OpenSource opens the link to the source code in the web browser of the
 // OS. The VLT GUI window never loads remote content (SEC-095).
-func (a *API) OpenSource() error {
+func (a *API) OpenSource() error { return a.openLink(SourceURL) }
+
+// OpenLicense opens the license text in the web browser of the OS
+// (usability test u13, finding 32: About had no links).
+func (a *API) OpenLicense() error { return a.openLink(LicenseURL) }
+
+func (a *API) openLink(u string) error {
 	a.m.mu.Lock()
 	f := a.m.openURL
 	a.m.mu.Unlock()
 	if f == nil {
 		return &Error{Code: wire.CodeUnavailable}
 	}
-	if err := f(SourceURL); err != nil {
+	if err := f(u); err != nil {
 		return &Error{Code: "ipc_error"}
 	}
 	return nil

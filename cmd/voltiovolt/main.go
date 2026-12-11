@@ -278,8 +278,16 @@ func run(dir string, opt demoOpts) error {
 	})
 	var hinted sync.Once
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
-		win.Hide()
 		e.Cancel()
+		if closeAction(trayHost()) == closeMinimise {
+			// No tray host (Linux desktop without a StatusNotifier
+			// panel): a hidden window cannot come back, because there
+			// is no tray icon. Minimise it, so that the taskbar or
+			// Alt+Tab can restore it (usability test u13, finding 14).
+			win.Minimise()
+			return
+		}
+		win.Hide()
 		hinted.Do(func() {
 			showStillMonitoring(app, dir, m.TrayTexts())
 		})
@@ -298,6 +306,25 @@ func run(dir string, opt demoOpts) error {
 	setupTray(app, win, m, api, func() { confirmAndQuit(app, m.TrayTexts(), stopAll) })
 	go m.Run(ctx)
 	return app.Run()
+}
+
+// Results of closeAction.
+const (
+	closeHide     = "hide"     // hide the window; the tray icon restores it
+	closeMinimise = "minimise" // no tray icon: minimise the window
+)
+
+// trayHost reports whether a tray icon is visible. A variable, so that a
+// test can replace it.
+var trayHost = trayHostPresent
+
+// closeAction is the action of a window close: hide the window only when a
+// tray icon can restore it.
+func closeAction(trayVisible bool) string {
+	if trayVisible {
+		return closeHide
+	}
+	return closeMinimise
 }
 
 // watchWindow sends gui.EventWindow when the window is minimised, hidden

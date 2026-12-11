@@ -42,7 +42,7 @@ The package also contains `vlt-probe`, `vlt-simulator`, uninstall scripts and `O
 
 ## Build from source
 
-Requirements: Go 1.27.4, Node.js 24, and on Linux the GTK 4 and WebKitGTK 6.0 development packages. Short form:
+Requirements: Go 1.27.5, Node.js 24, and on Linux the GTK 4 and WebKitGTK 6.0 development packages. Short form:
 
 ```
 cd web && npm ci --ignore-scripts && npm run build && cd ..

@@ -497,6 +497,8 @@ func (cn *conn) dispatch(ctx context.Context, req wire.Request, pinSet, elev boo
 		}
 		if st.BlockUntil.After(cn.s.now()) {
 			res.BlockUntil = st.BlockUntil.UTC().Format(time.RFC3339)
+		} else if st.PINSet && st.Failures > 0 {
+			res.AttemptsLeft = auth.AttemptsLeft(st.Failures)
 		}
 		return res, nil
 

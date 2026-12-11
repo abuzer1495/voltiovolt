@@ -175,13 +175,17 @@ export function Security() {
   const elevated = !!s.auth?.elevated;
   const [st, setSt] = useState<SystemStatus | null>(null);
   const [about, setAbout] = useState<AboutInfo | null>(null);
-  const [changed, setChanged] = useState(false);
+  // The PIN message after the session ends: 'changed' (a PIN existed) or
+  // 'set' (the first PIN). Usability test u13, finding 10: a first PIN
+  // said "The PIN is changed".
+  const [changed, setChanged] = useState<'changed' | 'set' | null>(null);
+  const pinSet = !!s.auth?.pin_set;
   const [pinRemoved, setPinRemoved] = useState(false);
   const load = () => api.systemStatus().then(setSt, () => undefined);
   // After a PIN change the session ends (Lock): the header then shows the
   // real lock state, and the user unlocks again with the new PIN.
-  const onChanged = () => {
-    setChanged(true);
+  const onChanged = (first: boolean) => () => {
+    setChanged(first ? 'set' : 'changed');
     void lock();
   };
   useEffect(() => {
@@ -192,10 +196,12 @@ export function Security() {
     <div class="screen">
       <h2>{t('nav.security')}</h2>
       <VaultView st={st} />
-      {elevated ? <SetPin change onDone={onChanged} /> : (
+      {elevated ? (
+        pinSet ? <SetPin change onDone={onChanged(false)} /> : <SetPin nested onDone={onChanged(true)} />
+      ) : (
         <section class="card">
-          <h3>{t('pin.change.title')}</h3>
-          {changed ? <p role="status" class="msg msg-ok">{t('pin.changed')}</p> : null}
+          <h3>{t(changed === 'set' ? 'pin.set.title' : 'pin.change.title')}</h3>
+          {changed ? <p role="status" class="msg msg-ok">{t(changed === 'set' ? 'pin.set.locked' : 'pin.changed')}</p> : null}
           <p class="note">{t('locked.need')}</p>
         </section>
       )}

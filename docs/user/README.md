@@ -111,7 +111,7 @@ The window has a compact Windows 11 style on all systems: a menu bar (File / Dos
 ## 6. Help
 
 - Each field has a one-sentence help text. A "?" button opens more help and, where useful, a link to an official help page. VoltioVolt opens only official pages (core.telegram.org, support.google.com, support.microsoft.com), and always in your web browser.
-- The Help menu ("Yardım") has "Documentation" (this guide, also F1) and "About VoltioVolt".
+- The Help menu ("Yardım") has "Documentation" (this guide, also F1) and "About VoltioVolt". The guide is online and in English only; the menu text tells this. F1 opens the guide at the part for the current screen (for example the Shutdown Policy screen opens section 10).
 
 ## 7. Demo mode
 

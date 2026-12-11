@@ -8,7 +8,7 @@ import { useState } from 'preact/hooks';
 import type { Countdown, PolicyInfo, StatusPush, VltEvent } from '../api';
 import { DASH, num, time, value } from '../format';
 import { t } from '../i18n';
-import { setMode, ui, type UIMode } from '../mode';
+import { modeLocked, setMode, ui, type UIMode } from '../mode';
 import { app } from '../state';
 import { useStore } from '../store';
 import { LanguageSettings } from './general';
@@ -48,9 +48,11 @@ export function health(s: StatusPush | null, cd: Countdown | null): HealthInfo {
   const problem: HealthReason[] = [];
   const attention: HealthReason[] = [];
   if (cd?.active) problem.push({ key: 'health.countdown' });
-  if (s && s.device?.state === 'detecting' && !s.ups?.comm_lost) {
-    // At the start (also in Demo) vltd first looks for the UPS. This is
-    // not a lost link: the first values come in a few seconds.
+  if (!s || (s.device?.state === 'detecting' && !s.ups?.comm_lost)) {
+    // At the start (also in Demo) vltd first looks for the UPS, and the
+    // first status push can come a few seconds after the connection to
+    // vltd. This is not a lost link: the first values come in a few
+    // seconds (usability test u13, finding 17).
     attention.push({ key: 'health.detecting' });
     return { level: problem.length ? 'problem' : 'attention', reasons: [...problem, ...attention] };
   }
@@ -102,15 +104,21 @@ export function triggerSentence(p: PolicyInfo | null): string {
   });
 }
 
-/** ModeChoice switches between Simple and Expert. No PIN is necessary. */
+/**
+ * ModeChoice switches between Simple and Expert. While the GUI is locked
+ * (a PIN is set), the choice is disabled (usability test u13, finding 13).
+ */
 export function ModeChoice({ name = 'ui-mode' }: { name?: string }) {
   const m = useStore(ui).mode;
+  useStore(app);
+  const locked = modeLocked();
   const pick = (v: UIMode) => void setMode(v);
   return (
-    <fieldset class="radio">
+    <fieldset class="radio" disabled={locked}>
       <legend>{t('mode.ui.title')}</legend>
-      <label class="check"><input type="radio" name={name} checked={m === 'simple'} onChange={() => pick('simple')} /> {t('mode.ui.simple')}</label>
-      <label class="check"><input type="radio" name={name} checked={m === 'expert'} onChange={() => pick('expert')} /> {t('mode.ui.expert')}</label>
+      <label class="check"><input type="radio" name={name} checked={m === 'simple'} disabled={locked} onChange={() => pick('simple')} /> {t('mode.ui.simple')}</label>
+      <label class="check"><input type="radio" name={name} checked={m === 'expert'} disabled={locked} onChange={() => pick('expert')} /> {t('mode.ui.expert')}</label>
+      {locked ? <p class="note">{t('locked.need')}</p> : null}
       <p class="small">{t('mode.ui.help')}</p>
     </fieldset>
   );
@@ -176,7 +184,7 @@ export function Simple() {
         )}
       </section>
       <div class="row">
-        <button type="button" onClick={() => void setMode('expert')}>{t('mode.ui.to_expert')}</button>
+        <button type="button" disabled={modeLocked()} title={modeLocked() ? t('locked.need') : undefined} onClick={() => void setMode('expert')}>{t('mode.ui.to_expert')}</button>
         <button type="button" aria-expanded={panel} onClick={() => setPanel(!panel)}>{t('simple.settings')}</button>
       </div>
       {panel ? (

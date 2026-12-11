@@ -530,6 +530,7 @@
   "policy.fallback": "Yedek Politika",
   "policy.inactive": "etkin değil",
   "policy.lastsim": "Son Simülasyon:",
+  "policy.lastsim.stale": "Eski: başka değerler için. Simülasyonu yeniden çalıştırın.",
   "policy.range": "Aralık: {min} ile {max} {unit}",
   "policy.saved": "Politika artık etkin değil. Etkinleştirmek için Simülasyonu çalıştırın.",
   "policy.simulate": "Simülasyonu çalıştır",

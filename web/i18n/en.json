@@ -530,6 +530,7 @@
   "policy.fallback": "Fallback Policy",
   "policy.inactive": "inactive",
   "policy.lastsim": "Last Simulation:",
+  "policy.lastsim.stale": "Old: for other values. Run the Simulation again.",
   "policy.range": "Range: {min} to {max} {unit}",
   "policy.saved": "The policy is now inactive. Run the Simulation to activate it.",
   "policy.simulate": "Run the Simulation",

@@ -208,6 +208,17 @@ export function currentSim(sim: SimResult | null, p: PolicyInfo | null, dirty: b
   return r && r.version === p.version ? r : null;
 }
 
+/**
+ * simStale is true when the stored last Simulation is not for the values
+ * on the screen: it is for an older policy version, or the edit form has
+ * an unsaved change (usability test u13, finding 4: the line "Last
+ * Simulation: passed" stayed after a change and looked valid).
+ */
+export function simStale(p: PolicyInfo | null, dirty: boolean): boolean {
+  const ls = p?.last_simulation;
+  return !!ls && (dirty || ls.version !== p!.version);
+}
+
 export function ShutdownStatus({ cd }: { cd: Countdown | null }) {
   return (
     <section class="card" aria-labelledby="sd-title">
@@ -280,11 +291,12 @@ export function Policy() {
                 </div>
               ))}
             </dl>
-            <p class="small">
+            <p class="small" data-stale={simStale(p, dirty) ? 'true' : undefined}>
               {t('policy.lastsim')}{' '}
               {p.last_simulation
                 ? `${t(p.last_simulation.passed ? 'sim.passed' : 'sim.failed')} · ${t('sim.version', { version: p.last_simulation.version.slice(0, 12) })} · ${time(p.last_simulation.time)}`
                 : DASH}
+              {simStale(p, dirty) ? <> · <Badge kind="warn" icon="⚠" text={t('policy.lastsim.stale')} /></> : null}
             </p>
             {!elevated ? <p class="note">{t('locked.need')}</p> : null}
             <div class="row">

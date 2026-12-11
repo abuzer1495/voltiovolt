@@ -153,6 +153,7 @@ export function Login({ blockUntil, portable = false, onDone, onForgot }: {
   const [pin, setPin] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [until, setUntil] = useState(blockUntil);
+  const [left0, setAttempts] = useState(0);
   const [, tick] = useState(0);
   const [forgot, setForgot] = useState(false);
   useEffect(() => setUntil(blockUntil), [blockUntil]);
@@ -174,6 +175,7 @@ export function Login({ blockUntil, portable = false, onDone, onForgot }: {
     try {
       await api.login(value);
       setPin('');
+      setAttempts(0);
       onDone?.();
     } catch (err) {
       setPin('');
@@ -182,6 +184,7 @@ export function Login({ blockUntil, portable = false, onDone, onForgot }: {
       try {
         const a = await api.authStatus();
         setUntil(a.block_until);
+        setAttempts(a.block_until ? 0 : a.attempts_left ?? 0);
       } catch {
         /* the connection state shows the problem */
       }
@@ -215,6 +218,11 @@ export function Login({ blockUntil, portable = false, onDone, onForgot }: {
         <button type="submit" disabled={left > 0}>{t('login.button')}</button>
       </form>
       {left > 0 ? <p role="status" class="msg msg-error">{t('login.blocked', { seconds: left })}</p> : null}
+      {left <= 0 && left0 > 0 ? (
+        <p role="status" class="msg msg-error" id="login-attempts">
+          {t(left0 === 1 ? 'login.attempts.one' : 'login.attempts', { n: left0 })}
+        </p>
+      ) : null}
       {portable ? (
         forgot ? (
           <form id="forgot-form" onSubmit={forgotSubmit}>

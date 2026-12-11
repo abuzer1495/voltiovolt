@@ -70,6 +70,20 @@ export function nextView(min: number | null | undefined, max: number | null | un
   return 'keep';
 }
 
+/**
+ * xRange is the x scale range (seconds). With only one time in the data,
+ * uPlot makes a time scale of 86400 / 1e-3 s (1000 days) after the point:
+ * the 30 days and 1 year charts showed 2027 to 2029 (usability test u13,
+ * finding 18). Then the range is the selected time range, with the point
+ * at the right. With two or more times, the range of uPlot stays.
+ */
+export function xRange(xs: ArrayLike<number> | undefined, min: number, max: number, spanSec: number): [number, number] {
+  const n = xs?.length ?? 0;
+  if (n === 0 || xs![0] !== xs![n - 1]) return [min, max];
+  const x = xs![0];
+  return [x - spanSec, x + Math.max(60, spanSec / 50)];
+}
+
 export interface ChartDef {
   id: string;
   title: string;
@@ -135,14 +149,18 @@ export function sample(len: number, n: number): number[] {
 
 const TABLE_ROWS = 48;
 
-function Chart({ def, series, vis, onVisible }: {
+function Chart({ def, series, vis, onVisible, spanSec = 3600 }: {
   def: ChartDef;
+  /** spanSec is the selected time range in seconds. */
+  spanSec?: number;
   series: Series[];
   vis: Record<string, boolean>;
   onVisible: (name: string, show: boolean) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
+  const spanRef = useRef(spanSec);
+  spanRef.current = spanSec;
   const visRef = useRef(vis);
   visRef.current = vis;
   const onVisibleRef = useRef(onVisible);
@@ -174,7 +192,9 @@ function Chart({ def, series, vis, onVisible }: {
     const css = getComputedStyle(document.documentElement);
     const fg = css.getPropertyValue('--fg').trim() || '#000';
     const grid = css.getPropertyValue('--border').trim() || '#888';
-    const scales: uPlot.Scales = { x: { time: true } };
+    const scales: uPlot.Scales = {
+      x: { time: true, range: (self, min, max) => xRange(self.data?.[0] as number[] | undefined, min, max, spanRef.current) },
+    };
     const axes: uPlot.Axis[] = [{ stroke: fg, grid: { stroke: grid, width: 0.5 } }, { stroke: fg, grid: { stroke: grid, width: 0.5 }, scale: 'a' }];
     const two = !!def.two;
     if (two) axes.push({ stroke: fg, side: 1, scale: 'b', grid: { show: false } });
@@ -395,6 +415,7 @@ export function History({ simple = false }: { simple?: boolean } = {}) {
             series={SIMPLE_CHART.names.map((n) => data[n] ?? { name: n, unit: '', step: range.step, rows: [] })}
             vis={vis}
             onVisible={onVisible}
+            spanSec={range.ms / 1000}
           />
         ) : null}
       </div>
@@ -424,6 +445,7 @@ export function History({ simple = false }: { simple?: boolean } = {}) {
           series={c.names.map((n) => data[n] ?? { name: n, unit: '', step: range.step, rows: [] })}
           vis={vis}
           onVisible={onVisible}
+          spanSec={range.ms / 1000}
         />
       )) : null}
     </div>

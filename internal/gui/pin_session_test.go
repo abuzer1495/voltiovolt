@@ -5,6 +5,7 @@ package gui
 import (
 	"encoding/json"
 	"errors"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -136,12 +137,14 @@ func TestPINChangeKeepsElevated(t *testing.T) {
 // only in the elevated state.
 func TestTouchThrottle(t *testing.T) {
 	f := allFake(t)
-	elevated := false
+	// The fake server reads elevated on its own goroutine, so the test
+	// uses an atomic value (go test -race).
+	var elevated atomic.Bool
 	f.handle(wire.MethodAuthStatus, func(json.RawMessage) (any, *wire.Error) {
-		return wire.AuthStatusResult{PINSet: true, Elevated: elevated, IdleLeft: 600}, nil
+		return wire.AuthStatusResult{PINSet: true, Elevated: elevated.Load(), IdleLeft: 600}, nil
 	})
 	f.handle(wire.MethodAuthTouch, func(json.RawMessage) (any, *wire.Error) {
-		return wire.AuthStatusResult{PINSet: true, Elevated: elevated, IdleLeft: 600}, nil
+		return wire.AuthStatusResult{PINSet: true, Elevated: elevated.Load(), IdleLeft: 600}, nil
 	})
 	m, a, _ := start(t, f)
 	clock := time.Date(2026, 11, 14, 12, 0, 0, 0, time.UTC)
@@ -161,7 +164,7 @@ func TestTouchThrottle(t *testing.T) {
 	if n := count(); n != 0 {
 		t.Fatalf("locked: auth.touch sent %d times, want 0", n)
 	}
-	elevated = true
+	elevated.Store(true)
 	m.setElevated(true)
 	a.Touch()
 	a.Touch()

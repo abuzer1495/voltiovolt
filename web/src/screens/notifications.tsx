@@ -26,6 +26,18 @@ function message(e: unknown): string {
   return errText(errorCode(e));
 }
 
+/**
+ * testProblem gives the reason why a test message cannot be sent, before
+ * the GUI asks vltd (usability test u13: an empty Telegram token gave
+ * only "A value is not permitted."). null: send the test.
+ */
+export function testProblem(ch: ChannelInfo): string | null {
+  if (ch.name !== 'telegram') return null;
+  if (!ch.secret?.set) return t('notify.test.telegram.notoken');
+  if (!ch.chats) return t('notify.test.telegram.nochat');
+  return null;
+}
+
 function SecretField({
   id,
   label,
@@ -399,11 +411,19 @@ function ChannelCard({
   }
   async function test() {
     setMsg(null);
+    const pre = testProblem(ch);
+    if (pre) {
+      setMsg({ kind: 'error', text: pre });
+      return;
+    }
     try {
       await api.channelTest(ch.name);
       setMsg({ kind: 'ok', text: t('notify.test.sent') });
     } catch (x) {
-      setMsg({ kind: 'error', text: message(x) });
+      // vltd refuses a Telegram test without a paired chat with the
+      // general code "invalid". Tell the user what is missing.
+      const c = errorCode(x);
+      setMsg({ kind: 'error', text: ch.name === 'telegram' && c === 'invalid' ? t('notify.test.telegram.nochat') : message(x) });
     }
   }
   const titleId = 'ch-' + ch.name;

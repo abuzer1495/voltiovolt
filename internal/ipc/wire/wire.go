@@ -379,7 +379,11 @@ type (
 	AuthStatusResult struct {
 		PINSet     bool   `json:"pin_set"`
 		BlockUntil string `json:"block_until,omitempty"`
-		Elevated   bool   `json:"elevated"`
+		// AttemptsLeft is the number of incorrect PINs that this source
+		// can still enter before a block (0 when there was no incorrect
+		// PIN since the last correct PIN, or during a block).
+		AttemptsLeft int  `json:"attempts_left,omitempty"`
+		Elevated     bool `json:"elevated"`
 		// IdleLeft is the time in seconds until the idle time ends the
 		// elevated state (0 when not elevated, VLT-IS-011 OD-52).
 		IdleLeft int `json:"idle_left,omitempty"`

@@ -2,7 +2,7 @@ module github.com/abuzer1495/voltiovolt/cmd/voltiovolt
 
 go 1.27
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/abuzer1495/voltiovolt v0.0.0

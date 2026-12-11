@@ -239,6 +239,16 @@ func (m *Manager) ClearPIN(ctx context.Context, actor string) error {
 	return nil
 }
 
+// AttemptsLeft returns the number of incorrect PINs before the next block
+// after n failures. After the first block each new failure blocks again,
+// so the result is at least 1.
+func AttemptsLeft(n int) int {
+	if n >= MaxFailures {
+		return 1
+	}
+	return MaxFailures - n
+}
+
 // blockFor returns the block time after n failures: 5 minutes after 5
 // failures, doubled after each new failure, 24 hours maximum.
 func blockFor(n int) time.Duration {

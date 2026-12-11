@@ -163,7 +163,7 @@ button.link { height: auto; padding: 0; border: 0; background: none; color: var(
     grid-template-columns: minmax(8em, 16em) 1fr;
     align-items: center;
   }
-  .form > button, .form > p, .form > ul, .form > .msg, .form > fieldset, .form > .help,
+  .form > button, .form > p, .form > ul, .form > .msg, .form > fieldset, .form > .help, .form > .field-help, .form > .check,
   .pin form > button, .pin form > p, .pin form > ul, .pin form > .msg, .pin form > fieldset {
     grid-column: 1 / -1;
   }

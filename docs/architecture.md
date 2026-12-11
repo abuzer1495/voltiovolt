@@ -90,7 +90,7 @@ Before a PIN is set, only system.hello, system.status, auth.status and auth.set_
 | auth.login | No | pin | ok |
 | auth.logout | No | none | ok |
 | settings.list | No | none | settings [key, value, version, default, updated_at, updated_by] |
-| settings.set | Yes; a key with the prefix "ui." needs a set PIN only (VLT-IS-006 Q-IA-1). Each call writes an audit entry. | key, value | version |
+| settings.set | Yes; a key with the prefix "ui." needs a set PIN only (VLT-IS-006 Q-IA-1), except ui.mode, which needs the elevated state. Each call writes an audit entry. | key, value | version |
 | secret.status | No | id | id, set, hint, updated_at |
 | secret.set | Yes | id, value | ok |
 | secret.delete | Yes | id | ok |
@@ -559,7 +559,7 @@ The History chart keeps one uPlot object. A refresh calls `setData`. The object 
 
 ### 19.1 Simple and Expert modes (OD-53)
 
-The mode is the "ui." Setting ui.mode (simple or expert, default simple). A "ui." Setting needs no elevated state; without a store the choice stays in localStorage (web/src/mode.ts). Simple mode shows one screen (web/src/screens/simple.tsx): a status card with the health (Good, Attention, Problem and one sentence), six tiles, the automatic shutdown state, one chart (input voltage and load, 1 hour) and the last 3 Events in plain words. Expert mode shows the left navigation pane and all screens. The wizard step "Interface" asks for the mode. The health rules: comm lost, a countdown, low battery, a fault, overload (load 100 % or more) and over-temperature are Problem; on battery, AVR, bypass, load 90 % or more, temperature 45 °C or more and a low runtime are Attention. The engine has no "replace the battery" signal, so there is no rule for it.
+The mode is the "ui." Setting ui.mode (simple or expert, default simple). Other "ui." Settings need no elevated state; ui.mode needs it when a PIN is set, so the lock also protects the interface mode (the GUI disables the mode choice while locked). Without a store the choice stays in localStorage (web/src/mode.ts). Simple mode shows one screen (web/src/screens/simple.tsx): a status card with the health (Good, Attention, Problem and one sentence), six tiles, the automatic shutdown state, one chart (input voltage and load, 1 hour) and the last 3 Events in plain words. Expert mode shows the left navigation pane and all screens. The wizard step "Interface" asks for the mode. The health rules: comm lost, a countdown, low battery, a fault, overload (load 100 % or more) and over-temperature are Problem; on battery, AVR, bypass, load 90 % or more, temperature 45 °C or more and a low runtime are Attention. The engine has no "replace the battery" signal, so there is no rule for it.
 
 ### 19.2 Interface size (OD-54)
 

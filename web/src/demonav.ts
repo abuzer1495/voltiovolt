@@ -44,7 +44,7 @@ export function applyDemoNav(): void {
   if (typeof window === 'undefined' || !window.__VLT_DEMO_NAV__) return;
   const nav = parseDemoHash(location.hash);
   if (nav.help) window.__VLT_DEMO_HELP__ = true;
-  if (nav.mode) setMode(nav.mode);
+  if (nav.mode) void setMode(nav.mode, true);
   if (nav.wizard) startWizard(nav.wizard === true ? undefined : nav.wizard);
   if (nav.route && nav.route !== 'simple' && nav.route !== 'expert') {
     const want = '#/' + nav.route.replace(/^\//, '');

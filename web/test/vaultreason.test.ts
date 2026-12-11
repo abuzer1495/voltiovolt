@@ -38,7 +38,7 @@ describe('vault reason', () => {
   });
   it('is translated, and an unknown reason stays', () => {
     setLang('tr');
-    expect(vaultReason('key mode file: Secret Service is not available')).toBe('anahtar modu dosya: Secret Service kullanılamıyor');
+    expect(vaultReason('key mode file: Secret Service is not available')).toBe('anahtar modu dosya: sistem anahtarlığı (Secret Service) kullanılamıyor');
     expect(vaultReason('no DEK')).toBe('henüz anahtar dosyası (DEK) yok');
     expect(vaultReason('something new')).toBe('something new');
     expect(vaultReason('')).toBe('—');

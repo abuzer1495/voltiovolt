@@ -124,7 +124,7 @@ describe('menu bar (step 2.1)', () => {
     expect(Object.keys(st.texts).sort()).toEqual([...MENU_KEYS].sort());
     expect(st.texts['menu.file']).toBe('&Dosya');
     expect(st.texts['menu.view']).toBe('&Görünüm');
-    expect(st.texts['menu.tools.simhelp']).toBe('&Simülatör yardımı');
+    expect(st.texts['menu.tools.simhelp']).toBe('&Simülatör yardımı (çevrimiçi, İngilizce)');
     expect(st.texts['menu.help.about']).toBe('VoltioVolt &hakkında');
     expect(st.mode).toBe('simple');
     expect(st.scale).toBe('125');

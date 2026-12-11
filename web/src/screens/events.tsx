@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Events screen (TASK 03-00-00-005 step 3): paging, filter by severity and type.
+// Events screen (TASK 03-00-00-005 step 3): paging, filter by severity and
+// type, and (usability test u13, finding 20) by date and by a text.
 import { useEffect, useState } from 'preact/hooks';
 import { api, errorCode, type VltEvent } from '../api';
 import { errText } from '../components';
@@ -8,8 +9,38 @@ import { EventTable, eventTypeText, eventTypeTip } from './dashboard';
 
 export const PAGE = 50;
 
-export function filterEvents(list: VltEvent[], sev: string, type: string): VltEvent[] {
-  return list.filter((e) => (sev === '' || e.severity === sev) && (type === '' || e.type === type));
+/** localDay is the local date of a time as YYYY-MM-DD ("" if not valid). */
+export function localDay(ts: string): string {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/**
+ * filterEvents gives the Events that match all filters: the severity, the
+ * type, the local date range from..to (YYYY-MM-DD, both included, "" = no
+ * limit) and a text. The text is found in the plain type name, the type
+ * code, the severity name and the state, without case.
+ */
+export function filterEvents(list: VltEvent[], sev: string, type: string, from = '', to = '', text = ''): VltEvent[] {
+  const q = text.trim().toLocaleLowerCase();
+  return list.filter((e) => {
+    if (sev !== '' && e.severity !== sev) return false;
+    if (type !== '' && e.type !== type) return false;
+    if (from || to) {
+      const day = localDay(e.ts);
+      if (from && day < from) return false;
+      if (to && day > to) return false;
+    }
+    if (q) {
+      const active = e.data?.active;
+      const hay = [eventTypeText(e.type), e.type, t('sev.' + e.severity), e.severity,
+        active === true ? t('event.active') : active === false ? t('event.cleared') : ''].join(' ').toLocaleLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 }
 
 export function Events() {
@@ -18,6 +49,9 @@ export function Events() {
   const [done, setDone] = useState(false);
   const [sev, setSev] = useState('');
   const [type, setType] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [text, setText] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [showDemo, setShowDemo] = useState(false);
   async function load(before: number, reset: boolean, demo = showDemo) {
@@ -35,7 +69,7 @@ export function Events() {
     void load(0, true, showDemo);
   }, [showDemo]);
   const types = [...new Set(list.map((e) => e.type))].sort();
-  const shown = filterEvents(list, sev, type);
+  const shown = filterEvents(list, sev, type, from, to, text);
   return (
     <div class="screen">
       <h2>{t('nav.events')}</h2>
@@ -52,6 +86,15 @@ export function Events() {
           <option value="">{t('common.all')}</option>
           {types.map((x) => <option value={x} title={eventTypeTip(x)}>{eventTypeText(x)}</option>)}
         </select>
+        <label for="ev-from">{t('events.from')}</label>
+        <input id="ev-from" type="date" value={from} max={to || undefined} onInput={(e) => setFrom((e.target as HTMLInputElement).value)} />
+        <label for="ev-to">{t('events.to')}</label>
+        <input id="ev-to" type="date" value={to} min={from || undefined} onInput={(e) => setTo((e.target as HTMLInputElement).value)} />
+        <label for="ev-text">{t('events.search')}</label>
+        <input id="ev-text" type="search" value={text} placeholder={t('events.search.placeholder')} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
+        {from || to || text ? (
+          <button type="button" onClick={() => { setFrom(''); setTo(''); setText(''); }}>{t('events.clear')}</button>
+        ) : null}
         <label class="check" for="ev-demo">
           <input id="ev-demo" type="checkbox" checked={showDemo} onChange={(e) => setShowDemo((e.target as HTMLInputElement).checked)} />
           {t('events.show_demo')}

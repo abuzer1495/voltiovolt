@@ -622,7 +622,7 @@
   "ups.act.minutes": "Test for {n} min",
   "ups.beeper.off": "Beeper off",
   "ups.beeper.on": "Beeper on",
-  "ups.busy": "VLT sends the command and checks the UPS status.",
+  "ups.busy.action": "The command \"{action}\" runs: VLT sends it and checks the UPS status. The buttons work again after it. Wait … ({s} s)",
   "ups.cancelled": "cancelled",
   "ups.failed": "Failed",
   "ups.last": "Last test result",

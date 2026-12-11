@@ -9,11 +9,39 @@ import { t } from '../i18n';
 export const PIN_MIN = 6;
 export const PIN_MAX = 64;
 
-/** pinProblem checks the length and the characters of a PIN. vltd checks the other rules. */
+/**
+ * pinProblem checks the length, the characters and the simple rules of a
+ * PIN. The rules are the same as ValidatePIN in internal/auth/pin.go. vltd
+ * also checks the list of common PINs; the GUI shows pin.err.weak.common
+ * when vltd refuses a PIN that passed these checks.
+ */
 export function pinProblem(pin: string): string | null {
   if (pin.length < PIN_MIN || pin.length > PIN_MAX) return 'pin.err.length';
   if (!/^[A-Za-z0-9]+$/.test(pin)) return 'pin.err.chars';
+  const low = pin.toLowerCase();
+  if ([...low].every((c) => c === low[0])) return 'pin.err.weak.same';
+  if (isSequence(low)) return 'pin.err.weak.sequence';
   return null;
+}
+
+function isDigit(c: string): boolean {
+  return c >= '0' && c <= '9';
+}
+
+/** isSequence is sequence() of internal/auth/pin.go: 1234567890, 654321, abcdef, fedcba. */
+function isSequence(s: string): boolean {
+  const step = (a: string, b: string): number => {
+    if (isDigit(a) && isDigit(b)) {
+      const d = (b.charCodeAt(0) - a.charCodeAt(0) + 10) % 10;
+      return d === 1 ? 1 : d === 9 ? -1 : 0;
+    }
+    if (!isDigit(a) && !isDigit(b)) return b.charCodeAt(0) - a.charCodeAt(0);
+    return 0;
+  };
+  const d = step(s[0], s[1]);
+  if (d !== 1 && d !== -1) return false;
+  for (let i = 2; i < s.length; i++) if (step(s[i - 1], s[i]) !== d) return false;
+  return true;
 }
 
 /**
@@ -81,8 +109,14 @@ export function SetPin({ change = false, onDone, nested = false }: { change?: bo
       setMsg({ kind: 'ok', text: t(change ? 'pin.changed' : 'pin.set.done') });
       onDone?.();
     } catch (err) {
+      // The GUI checks the length, the characters and the simple rules
+      // before the call. Thus "invalid" from vltd here is the common PIN
+      // rule (ErrPINWeak); show that reason, not the general text.
       const code = errorCode(err);
-      setMsg({ kind: 'error', text: change && code === 'pin_incorrect' ? t('pin.err.current.incorrect') : errText(code) });
+      let text = errText(code);
+      if (change && code === 'pin_incorrect') text = t('pin.err.current.incorrect');
+      else if (code === 'invalid') text = t('pin.err.weak.common');
+      setMsg({ kind: 'error', text });
     } finally {
       setBusy(false);
     }
@@ -136,6 +170,7 @@ export function Login({ blockUntil, portable = false, onDone, onForgot }: {
   const [pin, setPin] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [until, setUntil] = useState(blockUntil);
+  const [left0, setAttempts] = useState(0);
   const [, tick] = useState(0);
   const [forgot, setForgot] = useState(false);
   useEffect(() => setUntil(blockUntil), [blockUntil]);
@@ -157,6 +192,7 @@ export function Login({ blockUntil, portable = false, onDone, onForgot }: {
     try {
       await api.login(value);
       setPin('');
+      setAttempts(0);
       onDone?.();
     } catch (err) {
       setPin('');
@@ -165,6 +201,7 @@ export function Login({ blockUntil, portable = false, onDone, onForgot }: {
       try {
         const a = await api.authStatus();
         setUntil(a.block_until);
+        setAttempts(a.block_until ? 0 : a.attempts_left ?? 0);
       } catch {
         /* the connection state shows the problem */
       }
@@ -198,6 +235,11 @@ export function Login({ blockUntil, portable = false, onDone, onForgot }: {
         <button type="submit" disabled={left > 0}>{t('login.button')}</button>
       </form>
       {left > 0 ? <p role="status" class="msg msg-error">{t('login.blocked', { seconds: left })}</p> : null}
+      {left <= 0 && left0 > 0 ? (
+        <p role="status" class="msg msg-error" id="login-attempts">
+          {t(left0 === 1 ? 'login.attempts.one' : 'login.attempts', { n: left0 })}
+        </p>
+      ) : null}
       {portable ? (
         forgot ? (
           <form id="forgot-form" onSubmit={forgotSubmit}>

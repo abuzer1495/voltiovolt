@@ -5,6 +5,7 @@ package gui
 import (
 	"encoding/json"
 	"errors"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -143,18 +144,23 @@ func TestPINChangeKeepsElevated(t *testing.T) {
 // only in the elevated state.
 func TestTouchThrottle(t *testing.T) {
 	f := allFake(t)
-	elevated := false
+	// The fake server reads elevated on its own goroutine, so the test
+	// uses an atomic value (go test -race).
+	var elevated atomic.Bool
 	f.handle(wire.MethodAuthStatus, func(json.RawMessage) (any, *wire.Error) {
-		return wire.AuthStatusResult{PINSet: true, Elevated: elevated, IdleLeft: 600}, nil
+		return wire.AuthStatusResult{PINSet: true, Elevated: elevated.Load(), IdleLeft: 600}, nil
 	})
 	f.handle(wire.MethodAuthTouch, func(json.RawMessage) (any, *wire.Error) {
-		return wire.AuthStatusResult{PINSet: true, Elevated: elevated, IdleLeft: 600}, nil
+		return wire.AuthStatusResult{PINSet: true, Elevated: elevated.Load(), IdleLeft: 600}, nil
 	})
-	m, a, _ := start(t, f)
-	clock := time.Date(2026, 11, 14, 12, 0, 0, 0, time.UTC)
-	m.mu.Lock()
-	m.now = func() time.Time { return clock }
-	m.mu.Unlock()
+	// The test clock is an atomic value, because the Manager reads m.now
+	// on its own goroutines. The test sets m.now before the Manager
+	// starts (go test -race).
+	var clock atomic.Int64
+	clock.Store(time.Date(2026, 11, 14, 12, 0, 0, 0, time.UTC).UnixNano())
+	m, a, _ := startWith(t, f, func(m *Manager) {
+		m.now = func() time.Time { return time.Unix(0, clock.Load()).UTC() }
+	})
 	count := func() int {
 		n := 0
 		for _, s := range f.methods() {
@@ -168,23 +174,19 @@ func TestTouchThrottle(t *testing.T) {
 	if n := count(); n != 0 {
 		t.Fatalf("locked: auth.touch sent %d times, want 0", n)
 	}
-	elevated = true
+	elevated.Store(true)
 	m.setElevated(true)
 	a.Touch()
 	a.Touch()
 	if n := count(); n != 1 {
 		t.Fatalf("two inputs in 1 s: auth.touch %d times, want 1", n)
 	}
-	m.mu.Lock()
-	clock = clock.Add(29 * time.Second)
-	m.mu.Unlock()
+	clock.Add(int64(29 * time.Second))
 	a.Touch()
 	if n := count(); n != 1 {
 		t.Fatalf("after 29 s: auth.touch %d times, want 1", n)
 	}
-	m.mu.Lock()
-	clock = clock.Add(2 * time.Second)
-	m.mu.Unlock()
+	clock.Add(int64(2 * time.Second))
 	a.Touch()
 	if n := count(); n != 2 {
 		t.Fatalf("after 31 s: auth.touch %d times, want 2", n)

@@ -129,6 +129,7 @@ label { display: block; margin-top: 0; font-weight: 600; }
 .banner-warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
 .banner button { margin-left: auto; }
 .banner-reason { font-weight: 600; }
+.banner-list { margin: calc(4 * var(--px)) 0 0; padding-left: calc(18 * var(--px)); }
 .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(240 * var(--px)), 1fr)); gap: calc(6 * var(--px)) calc(16 * var(--px)); margin: 0 0 calc(8 * var(--px)); }
 .kv dt { color: var(--muted); font-size: calc(13 * var(--px)); }
 .kv dd { margin: 0; word-break: break-word; }

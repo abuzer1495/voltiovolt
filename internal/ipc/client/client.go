@@ -201,6 +201,11 @@ func (c *Client) SetPIN(ctx context.Context, pin string) error {
 	return c.Call(ctx, wire.MethodSetPIN, wire.PINParams{PIN: pin}, nil)
 }
 
+// ChangePIN calls auth.set_pin with the current PIN (a PIN change).
+func (c *Client) ChangePIN(ctx context.Context, current, pin string) error {
+	return c.Call(ctx, wire.MethodSetPIN, wire.SetPINParams{PIN: pin, Current: current}, nil)
+}
+
 func (c *Client) RemovePIN(ctx context.Context, pin string) error {
 	return c.Call(ctx, wire.MethodRemovePIN, wire.PINParams{PIN: pin}, nil)
 }

@@ -114,6 +114,15 @@ func TestConfirmNative(t *testing.T) {
 	if _, err := a.ConfirmNative(ConfirmRequest{Text: " ", Yes: "a", No: "b", Cancel: "c"}); err == nil {
 		t.Fatal("empty text")
 	}
+	// Two buttons (usability test u13, finding 9): No is optional.
+	two := ConfirmRequest{Title: "Activate", Text: "Sure?", Yes: "Activate", Cancel: "Cancel"}
+	answer = "yes"
+	if r, err := a.ConfirmNative(two); err != nil || r != "yes" || got != two {
+		t.Fatalf("two buttons: %q %v %+v", r, err, got)
+	}
+	if _, err := a.ConfirmNative(ConfirmRequest{Text: "x", Yes: "a"}); err == nil {
+		t.Fatal("no Cancel")
+	}
 }
 
 // TestMenuActions: Exit, the help links and About in Go; the others go

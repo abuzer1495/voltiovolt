@@ -300,6 +300,13 @@ type (
 	PINParams struct {
 		PIN string `json:"pin"`
 	}
+	// SetPINParams are the parameters of auth.set_pin. Current is the
+	// current PIN: it is needed when a PIN is set (a PIN change), and it
+	// is empty at the first PIN (usability test u13, finding 12).
+	SetPINParams struct {
+		PIN     string `json:"pin"`
+		Current string `json:"current,omitempty"`
+	}
 	SettingsSetParams struct {
 		Key   string          `json:"key"`
 		Value json.RawMessage `json:"value"`

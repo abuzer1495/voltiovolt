@@ -15,7 +15,7 @@ import { LanguageSettings } from './general';
 import { History } from './history';
 import { ScaleChoice } from './scalechoice';
 import { batteryReason } from './battery';
-import { liveValues } from './dashboard';
+import { liveValues, runtimeMissing } from './dashboard';
 import { startWizard } from './wizard';
 import { eventTypeText } from './dashboard';
 
@@ -124,11 +124,12 @@ export function ModeChoice({ name = 'ui-mode' }: { name?: string }) {
   );
 }
 
-function Tile({ label, text }: { label: string; text: string }) {
+function Tile({ label, text, hint }: { label: string; text: string; hint?: string }) {
   return (
-    <div class="tile">
+    <div class="tile" title={hint}>
       <div class="tile-label">{label}</div>
       <div class="tile-value">{text}</div>
+      {hint ? <div class="tile-hint small">{hint}</div> : null}
     </div>
   );
 }
@@ -159,7 +160,7 @@ export function Simple() {
       <section class="tiles" aria-label={t('dash.values')}>
         <Tile label={t('dash.battery_charge')} text={value(charge, 0)} />
         <Tile label={t('dash.load')} text={value(m['load.percent'], 0)} />
-        <Tile label={t('dash.runtime')} text={value(m['battery.runtime'], 0, t('unit.min'))} />
+        <Tile label={t('dash.runtime')} text={value(m['battery.runtime'], 0, t('unit.min'))} hint={runtimeMissing(s.status) ? t('dash.runtime.none') : undefined} />
         <Tile label={t('dash.input_voltage')} text={value(m['input.voltage'], 0)} />
         <Tile label={t('dash.output_voltage')} text={value(m['output.voltage'], 0)} />
         <Tile label={t('simple.health')} text={t('health.' + h.level)} />
@@ -184,7 +185,6 @@ export function Simple() {
         )}
       </section>
       <div class="row">
-        <button type="button" disabled={modeLocked()} title={modeLocked() ? t('locked.need') : undefined} onClick={() => void setMode('expert')}>{t('mode.ui.to_expert')}</button>
         <button type="button" aria-expanded={panel} onClick={() => setPanel(!panel)}>{t('simple.settings')}</button>
       </div>
       {panel ? (

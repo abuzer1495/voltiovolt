@@ -210,13 +210,16 @@ export function resetNative(): void {
 }
 
 /**
- * confirmNative asks with the native Yes / No / Cancel dialog. null: no
- * native dialog (the caller shows its own dialog).
+ * confirmNative asks with a native dialog with two buttons: the action
+ * (the title, for example "Activate") and Cancel, like the inline dialog.
+ * A question with Yes, No and Cancel was not clear for a yes/no question
+ * (usability test u13, finding 9). null: no native dialog (the caller
+ * shows its own dialog).
  */
 export async function confirmNative(title: string, text: string): Promise<'yes' | 'no' | 'cancel' | null> {
   if (!native.get().dialogs) return null;
   try {
-    const r = await api.confirmNative({ title, text, yes: t('common.yes'), no: t('common.no'), cancel: t('common.cancel') });
+    const r = await api.confirmNative({ title, text, yes: title, no: '', cancel: t('common.cancel') });
     return r === 'yes' || r === 'no' || r === 'cancel' ? r : null;
   } catch {
     return null;

@@ -185,7 +185,6 @@ export function Simple() {
         )}
       </section>
       <div class="row">
-        <button type="button" disabled={modeLocked()} title={modeLocked() ? t('locked.need') : undefined} onClick={() => void setMode('expert')}>{t('mode.ui.to_expert')}</button>
         <button type="button" aria-expanded={panel} onClick={() => setPanel(!panel)}>{t('simple.settings')}</button>
       </div>
       {panel ? (

@@ -139,6 +139,9 @@ func testError(err error) *wire.Error {
 
 var errNoChat = errors.New("no paired chat")
 
+// errNoToken: Telegram cannot be on without a bot token.
+var errNoToken = errors.New("the Telegram bot token is not set")
+
 // dispatchChannels serves the Channel methods (VLT-IS-007 TASK
 // 03-00-00-007). The access rules (elevated for all changes) are in
 // methodAccess.
@@ -199,6 +202,17 @@ func (cn *conn) dispatchChannels(ctx context.Context, req wire.Request) (any, *w
 		}
 		if len(values) == 0 {
 			return nil, invalid("no Setting to change")
+		}
+		// Live GUI test (finding 1): Telegram on without a bot token
+		// was saved, and the poller failed with "secret not set".
+		if p.Channel == notify.ChannelTelegram && p.Enabled != nil && *p.Enabled {
+			st, err := b.Vault.SecretStatus(ctx, channelSecret(p.Channel))
+			if err != nil {
+				return nil, internal()
+			}
+			if !st.Set {
+				return nil, invalid(errNoToken.Error())
+			}
 		}
 		if err := checkAll(values); err != nil {
 			return nil, invalid(err.Error())

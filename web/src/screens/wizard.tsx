@@ -189,7 +189,11 @@ function TelegramStep({ elevated }: { elevated: boolean; onDone?: () => void }) 
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   async function saveToken(e: Event) {
     e.preventDefault();
-    if (!token) return;
+    // Live GUI test (finding 1): Save with an empty token did nothing.
+    if (!token.trim()) {
+      setMsg({ kind: 'error', text: t('notify.telegram.token.empty') });
+      return;
+    }
     try {
       await api.setSecret('telegram.token', token);
       setToken('');
@@ -220,7 +224,7 @@ function TelegramStep({ elevated }: { elevated: boolean; onDone?: () => void }) 
           placeholder={t('help.telegram.token.example')}
           onInput={(e) => setToken((e.target as HTMLInputElement).value)} />
         <HelpLine text={t('help.telegram.token')} more={t('help.telegram.token.more')} href={HELP_LINKS.telegram} />
-        <button type="submit" disabled={!elevated || !token}>{t('common.save')}</button>
+        <button type="submit" disabled={!elevated}>{t('common.save')}</button>
       </form>
       <p>{t('notify.telegram.steps')}</p>
       <HelpLine text={t('help.telegram.pair')} more={t('help.telegram.pair.more')} />

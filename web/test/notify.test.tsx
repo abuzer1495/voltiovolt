@@ -179,3 +179,53 @@ describe('Notifications screen', () => {
     expect(root.textContent).toContain(t('notify.telegram.removed'));
   });
 });
+
+describe('Telegram without a bot token (live GUI test, finding 1)', () => {
+  it('Telegram on and Save without a token: a specific error, no call to vltd', async () => {
+    fake.handlers.SetChannel = () => undefined;
+    await show();
+    const card = $('#ch-telegram').closest('section') as HTMLElement;
+    const box = card.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    await act(async () => { box.click(); await new Promise((r) => setTimeout(r, 0)); });
+    const save = [...card.querySelectorAll('button')].find((b) => b.textContent?.trim() === t('common.save') && b.closest('form')?.contains(box)) as HTMLButtonElement;
+    await click(save);
+    expect(fake.calls.some((c) => c.method === 'SetChannel')).toBe(false);
+    expect(card.textContent).toContain(t('notify.telegram.token.missing'));
+    expect(card.textContent).not.toContain(t('notify.saved'));
+  });
+
+  it('Telegram off without a token can be saved', async () => {
+    fake.handlers.SetChannel = () => undefined;
+    await show();
+    const card = $('#ch-telegram').closest('section') as HTMLElement;
+    const box = card.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    const save = [...card.querySelectorAll('button')].find((b) => b.textContent?.trim() === t('common.save') && b.closest('form')?.contains(box)) as HTMLButtonElement;
+    await click(save);
+    expect(fake.calls.some((c) => c.method === 'SetChannel' && c.args[0] === 'telegram' && c.args[1] === false)).toBe(true);
+    expect(card.textContent).toContain(t('notify.saved'));
+  });
+
+  it('Save with an empty token field: the button is on and shows the error', async () => {
+    await show();
+    const input = $('#secret-telegram-token') as HTMLInputElement;
+    const save = input.closest('form')!.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    await submit('#secret-telegram-token');
+    expect(fake.calls.some((c) => c.method === 'SetSecret')).toBe(false);
+    expect(input.closest('form')!.textContent).toContain(t('notify.telegram.token.empty'));
+  });
+
+  it('Save with an empty SMTP password field shows the general error', async () => {
+    await show();
+    await submit('#secret-smtp-password');
+    expect(fake.calls.some((c) => c.method === 'SetSecret')).toBe(false);
+    expect(($('#secret-smtp-password').closest('form') as HTMLElement).textContent).toContain(t('notify.secret.empty'));
+  });
+
+  it('the texts are specific in English and Turkish', () => {
+    expect(t('notify.telegram.token.missing')).toBe('Save the bot token first (below). Then turn on Telegram and save again.');
+    setLang('tr');
+    expect(t('notify.telegram.token.empty')).toBe("Önce bot belirtecini girin. Belirteci Telegram'da @BotFather'dan alırsınız.");
+    setLang('en');
+  });
+});

@@ -215,17 +215,52 @@ describe('Telegram without a bot token (live GUI test, finding 1)', () => {
     expect(input.closest('form')!.textContent).toContain(t('notify.telegram.token.empty'));
   });
 
-  it('Save with an empty SMTP password field shows the general error', async () => {
-    await show();
-    await submit('#secret-smtp-password');
-    expect(fake.calls.some((c) => c.method === 'SetSecret')).toBe(false);
-    expect(($('#secret-smtp-password').closest('form') as HTMLElement).textContent).toContain(t('notify.secret.empty'));
-  });
-
   it('the texts are specific in English and Turkish', () => {
     expect(t('notify.telegram.token.missing')).toBe('Save the bot token first (below). Then turn on Telegram and save again.');
     setLang('tr');
     expect(t('notify.telegram.token.empty')).toBe("Önce bot belirtecini girin. Belirteci Telegram'da @BotFather'dan alırsınız.");
     setLang('en');
+  });
+});
+
+describe('e-mail card order (live GUI test, finding 4)', () => {
+  it('the SMTP password is under the user in the e-mail form, before its one Save', async () => {
+    await show();
+    const pw = $('#email-password') as HTMLInputElement;
+    expect(pw.type).toBe('password');
+    const form = pw.closest('form') as HTMLFormElement;
+    expect(form.contains($('#email-server'))).toBe(true);
+    const kids = [...form.children];
+    const iUser = kids.indexOf($('#email-user'));
+    const iPw = kids.indexOf(pw);
+    const saves = kids.filter((k) => k.tagName === 'BUTTON' && (k as HTMLButtonElement).type === 'submit');
+    expect(saves.length).toBe(1);
+    expect(iPw).toBeGreaterThan(iUser);
+    expect(kids.indexOf(saves[0])).toBeGreaterThan(iPw);
+    expect(root.querySelector('#secret-smtp-password')).toBeNull();
+  });
+
+  it('Save writes the typed password once, then clears the field; an empty field keeps the stored password', async () => {
+    const order: string[] = [];
+    fake.handlers.SetChannel = () => { order.push('SetChannel'); };
+    fake.handlers.SetSecret = (id: unknown) => { order.push('SetSecret:' + String(id)); };
+    await show();
+    await type('#email-password', 'abcd efgh ijkl mnop');
+    await submit('#email-server');
+    expect(order).toEqual(['SetChannel', 'SetSecret:smtp.password']);
+    expect(($('#email-password') as HTMLInputElement).value).toBe('');
+    expect(root.textContent).not.toContain('abcd efgh ijkl mnop');
+    order.length = 0;
+    await submit('#email-server');
+    expect(order).toEqual(['SetChannel']);
+  });
+
+  it('"Send test message" is the last control of each card', async () => {
+    await show();
+    for (const name of ['desktop', 'telegram', 'email']) {
+      const card = $('#ch-' + name).closest('section') as HTMLElement;
+      const controls = [...card.querySelectorAll('button, input, select, textarea')];
+      expect(controls[controls.length - 1].textContent?.trim(), name).toBe(t('notify.test'));
+    }
   });
 });

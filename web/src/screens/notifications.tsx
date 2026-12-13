@@ -247,6 +247,7 @@ function EmailSection({
   const [gmail, setGmail] = useState(String(s.server ?? '') === 'smtp.gmail.com');
   const [clientID, setClientID] = useState(String(s.client_id ?? ''));
   const [clientSecret, setClientSecret] = useState('');
+  const [password, setPassword] = useState('');
   const [msg, setMsg] = useState<Msg>(null);
   useEffect(() => {
     const ns = ch.settings ?? {};
@@ -283,6 +284,12 @@ function EmailSection({
       await api.setChannel(ch.name, ch.enabled, ch.min_severity, {
         server, port: n, security, user, from, to: receivers(), auth, client_id: clientID,
       });
+      // The SMTP password is write-only. An empty field keeps the
+      // password that is stored.
+      if (!gmailOAuth && password) {
+        await api.setSecret('smtp.password', password);
+        setPassword('');
+      }
       setMsg({ kind: 'ok', text: t('notify.saved') });
       onReload();
     } catch (x) {
@@ -348,6 +355,13 @@ function EmailSection({
             </select>
             <label for="email-user">{t('notify.email.user')}</label>
             <input id="email-user" disabled={!elevated} value={user} autoComplete="username" placeholder={t('help.email.user.example')} onInput={(e) => setUser((e.target as HTMLInputElement).value)} />
+            {/* Live GUI test (finding 4): the password is in the same form,
+                under the user, so that one Save is for all e-mail Settings. */}
+            <label for="email-password">{t('notify.email.password')}</label>
+            <input id="email-password" type="password" autoComplete="new-password" disabled={!elevated} value={password}
+              placeholder={t('help.email.password.example')}
+              onInput={(e) => setPassword((e.target as HTMLInputElement).value)} />
+            <p class="note">{ch.secret?.set ? t('notify.secret.hint', { hint: ch.secret?.hint || DASH }) : t('notify.secret.unset')}</p>
           </>
         ) : (
           <>
@@ -369,20 +383,6 @@ function EmailSection({
         <button type="submit" disabled={!elevated}>{t('common.save')}</button>
       </form>
       {msg ? <p role={msg.kind === 'error' ? 'alert' : 'status'} class={'msg msg-' + msg.kind}>{msg.text}</p> : null}
-      {!gmailOAuth ? (
-        <SecretField
-          id="smtp.password"
-          label={t('notify.email.password')}
-          hint={ch.secret?.hint}
-          set={!!ch.secret?.set}
-          elevated={elevated}
-          onSaved={onReload}
-          placeholder={t('help.email.password.example')}
-          help={gmail ? t('help.email.gmail') : t('help.email.server')}
-          more={gmail ? t('help.email.gmail.more') : undefined}
-          href={gmail ? HELP_LINKS.gmail : undefined}
-        />
-      ) : null}
     </>
   );
 }
@@ -401,6 +401,7 @@ function ChannelCard({
   const [enabled, setEnabled] = useState(ch.enabled);
   const [sev, setSev] = useState(ch.min_severity);
   const [msg, setMsg] = useState<Msg>(null);
+  const [testMsg, setTestMsg] = useState<Msg>(null);
   useEffect(() => {
     setEnabled(ch.enabled);
     setSev(ch.min_severity);
@@ -423,20 +424,20 @@ function ChannelCard({
     }
   }
   async function test() {
-    setMsg(null);
+    setTestMsg(null);
     const pre = testProblem(ch);
     if (pre) {
-      setMsg({ kind: 'error', text: pre });
+      setTestMsg({ kind: 'error', text: pre });
       return;
     }
     try {
       await api.channelTest(ch.name);
-      setMsg({ kind: 'ok', text: t('notify.test.sent') });
+      setTestMsg({ kind: 'ok', text: t('notify.test.sent') });
     } catch (x) {
       // vltd refuses a Telegram test without a paired chat with the
       // general code "invalid". Tell the user what is missing.
       const c = errorCode(x);
-      setMsg({ kind: 'error', text: ch.name === 'telegram' && c === 'invalid' ? t('notify.test.telegram.nochat') : message(x) });
+      setTestMsg({ kind: 'error', text: ch.name === 'telegram' && c === 'invalid' ? t('notify.test.telegram.nochat') : message(x) });
     }
   }
   const titleId = 'ch-' + ch.name;
@@ -456,10 +457,15 @@ function ChannelCard({
         <HelpLine text={t('help.severity')} more={t('help.severity.more')} />
         <button type="submit" disabled={!elevated}>{t('common.save')}</button>
       </form>
-      <button type="button" disabled={!elevated} onClick={() => void test()}>{t('notify.test')}</button>
       {msg ? <p role={msg.kind === 'error' ? 'alert' : 'status'} class={'msg msg-' + msg.kind}>{msg.text}</p> : null}
       {ch.name === 'telegram' ? <TelegramSection ch={ch} elevated={elevated} onReload={onReload} /> : null}
       {ch.name === 'email' ? <EmailSection ch={ch} presets={presets} elevated={elevated} onReload={onReload} /> : null}
+      {/* Live GUI test (finding 4): the test is the last step, after all
+          Settings of the channel. */}
+      <div class="row channel-test">
+        <button type="button" disabled={!elevated} onClick={() => void test()}>{t('notify.test')}</button>
+      </div>
+      {testMsg ? <p role={testMsg.kind === 'error' ? 'alert' : 'status'} class={'msg msg-' + testMsg.kind}>{testMsg.text}</p> : null}
     </section>
   );
 }

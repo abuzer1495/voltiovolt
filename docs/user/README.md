@@ -90,7 +90,7 @@ A PIN is optional. A PIN prevents other people at this computer from changing th
 
 - Simple mode ("Basit mod") is the default. It shows one screen with the health of the UPS, the automatic shutdown state, the input voltage and load of the last hour, the last events and a button to the settings.
 - Expert mode ("Uzman mod") shows all screens: Dashboard, Device, UPS Control, History, Events, Shutdown Policy, Notifications, Security, General.
-- Switch with the View menu ("Görünüm"), the "Expert mode" / "Simple mode" button, or in the wizard. The choice is saved.
+- Switch with the View menu ("Görünüm"), the "Switch to Expert mode" / "Switch to Simple mode" button in the header, or in the wizard. The choice is saved.
 
 ### Battery replace
 

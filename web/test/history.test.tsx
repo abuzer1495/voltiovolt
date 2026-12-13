@@ -125,3 +125,24 @@ describe('History series visibility (RQ-03)', () => {
     expect(out.checked).toBe(true);
   });
 });
+
+// Usability test u13, finding 18: with only one point, the 30 days and
+// 1 year charts showed an x axis from 2027 to 2029.
+describe('x range with one point', () => {
+  it('uses the selected range when the data has only one time', async () => {
+    const { xRange } = await import('../src/screens/history');
+    const x = Date.parse('2026-12-09T10:00:00Z') / 1000;
+    const span = 30 * 24 * 3600;
+    // uPlot gives max = min + 86400 / 1e-3 for one time.
+    const [lo, hi] = xRange([x], x, x + 86_400_000, span);
+    expect(lo).toBe(x - span);
+    expect(hi).toBeGreaterThan(x);
+    expect(hi - x).toBeLessThan(span);
+    expect(new Date(hi * 1000).getUTCFullYear()).toBe(2026);
+  });
+  it('keeps the range of uPlot with two or more times', async () => {
+    const { xRange } = await import('../src/screens/history');
+    expect(xRange([10, 20, 30], 10, 30, 3600)).toEqual([10, 30]);
+    expect(xRange([], 0, 1, 3600)).toEqual([0, 1]);
+  });
+});

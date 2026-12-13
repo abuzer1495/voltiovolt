@@ -382,3 +382,11 @@ func TestClearPIN(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestAttemptsLeft(t *testing.T) {
+	for n, want := range map[int]int{1: 4, 2: 3, 4: 1, 5: 1, 9: 1} {
+		if got := AttemptsLeft(n); got != want {
+			t.Errorf("AttemptsLeft(%d) = %d, want %d", n, got, want)
+		}
+	}
+}

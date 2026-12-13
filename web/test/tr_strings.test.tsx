@@ -62,3 +62,23 @@ describe('Vault key mode names', () => {
     expect(root.textContent).not.toContain('Anahtar modu: file');
   });
 });
+
+// Usability test u13, finding 7: English words in the Turkish texts.
+describe('Turkish texts without English leftovers', () => {
+  it('the severity help uses the Turkish severity names', () => {
+    setLang('tr');
+    for (const k of ['help.severity', 'help.severity.more']) {
+      expect(t(k)).not.toMatch(/\b(INFO|WARNING|CRITICAL)\b/);
+      for (const s of ['INFO', 'WARNING', 'CRITICAL']) expect(t(k)).toContain(t('sev.' + s));
+    }
+  });
+  it('the Secret Service has a Turkish name', () => {
+    setLang('tr');
+    expect(t('vault.keymode.secret_service')).toContain('sistem anahtarlığı');
+    expect(t('vault.reasonText.fileNoSecretService')).toContain('sistem anahtarlığı');
+  });
+  it('the Vault reset label tells that the text is the same in all languages', () => {
+    setLang('tr');
+    expect(t('reset.label', { text: 'RESET VAULT' })).toContain('her dilde aynıdır');
+  });
+});

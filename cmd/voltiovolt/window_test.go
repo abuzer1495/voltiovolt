@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"runtime"
 	"testing"
 
 	"github.com/abuzer1495/voltiovolt/internal/shotnav"
@@ -90,5 +91,25 @@ func TestLinuxProgramName(t *testing.T) {
 	})
 	if !found {
 		t.Fatal("application.Options has no Linux.ProgramName: appName")
+	}
+}
+
+// TestCloseAction: a window close hides the window only when a tray icon
+// can restore it (usability test u13, finding 14).
+func TestCloseAction(t *testing.T) {
+	if got := closeAction(true); got != closeHide {
+		t.Fatalf("tray host present: %q", got)
+	}
+	if got := closeAction(false); got != closeMinimise {
+		t.Fatalf("no tray host: %q", got)
+	}
+}
+
+// TestTrayHostNoBus: without a D-Bus session bus there is no tray host,
+// and the check does not panic.
+func TestTrayHostNoBus(t *testing.T) {
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent/vlt-test-bus")
+	if trayHostPresent() && runtime.GOOS == "linux" {
+		t.Fatal("tray host reported without a session bus")
 	}
 }

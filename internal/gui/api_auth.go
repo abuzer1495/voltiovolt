@@ -65,6 +65,25 @@ func (a *API) Touch() {
 	a.m.touch(c)
 }
 
+// ChangePIN calls auth.set_pin with the current PIN: a PIN change needs
+// the current PIN (usability test u13, finding 12). As after SetPIN,
+// the connection keeps the elevated state.
+func (a *API) ChangePIN(current, pin string) error {
+	c, cancel := ctx()
+	defer cancel()
+	err := a.m.call(c, func(cl *client.Client) error { return cl.ChangePIN(c, current, pin) })
+	if err != nil {
+		a.m.refreshAuth(c)
+		return wrap(err)
+	}
+	if cl := a.m.client(); cl != nil {
+		a.m.readIdle(c, cl)
+	}
+	a.m.setElevated(true)
+	a.m.refreshAuth(c)
+	return nil
+}
+
 // RemovePIN calls auth.remove_pin. It needs the current PIN. After a
 // success, no PIN is set (VLT-IS-008 TASK 03-00-00-003).
 func (a *API) RemovePIN(pin string) error {

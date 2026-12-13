@@ -17,6 +17,9 @@ var Version = "dev"
 // SourceURL is the link to the source code (AGPL-3.0-or-later).
 const SourceURL = "https://github.com/abuzer1495/voltiovolt"
 
+// LicenseURL is the link to the license text (AGPL-3.0-or-later).
+const LicenseURL = SourceURL + "/blob/main/LICENSE"
+
 // License is the license of VLT.
 const License = "AGPL-3.0-or-later"
 
@@ -74,6 +77,8 @@ type AboutInfo struct {
 	GUIProtocol int    `json:"gui_protocol"`
 	License     string `json:"license"`
 	Source      string `json:"source"`
+	LicenseURL  string `json:"license_url"`
+	Docs        string `json:"docs"`
 	Mode        string `json:"mode"`
 	DataDir     string `json:"data_dir,omitempty"`
 }
@@ -81,7 +86,7 @@ type AboutInfo struct {
 // About returns the versions, the license and the source link.
 func (a *API) About() AboutInfo {
 	ci := a.Connection()
-	return AboutInfo{Version: Version, VltdVersion: ci.Version, Protocol: ci.Protocol, GUIProtocol: wire.Version, License: License, Source: SourceURL, Mode: a.m.Mode(), DataDir: a.m.DataDir()}
+	return AboutInfo{Version: Version, VltdVersion: ci.Version, Protocol: ci.Protocol, GUIProtocol: wire.Version, License: License, Source: SourceURL, LicenseURL: LicenseURL, Docs: DocsURL, Mode: a.m.Mode(), DataDir: a.m.DataDir()}
 }
 
 // Last returns the last push messages ("status", "event", "countdown") for

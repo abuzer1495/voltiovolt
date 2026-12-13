@@ -187,3 +187,24 @@ describe('Remove PIN on the Security screen', () => {
     expect(root.textContent).not.toContain(t('pin.remove.title'));
   });
 });
+
+// Usability test u13, finding 32: About had no links.
+describe('General About links', () => {
+  it('source code, license text and documentation buttons', async () => {
+    fake.handlers.About = () => ({ version: '1', vltd_version: '1', protocol: 1, gui_protocol: 1, license: 'AGPL-3.0-or-later', source: 'https://github.com/abuzer1495/voltiovolt',
+      license_url: 'https://github.com/abuzer1495/voltiovolt/blob/main/LICENSE', docs: 'https://github.com/abuzer1495/voltiovolt/tree/main/docs/user', mode: 'service' });
+    for (const m of ['OpenSource', 'OpenLicense', 'OpenDocs']) fake.handlers[m] = () => undefined;
+    await show(<General />);
+    const b = (txt: string) => [...root.querySelectorAll('button')].find((x) => x.textContent === txt)!;
+    expect(b(t('about.open.license')).getAttribute('title')).toContain('/LICENSE');
+    await act(async () => { b(t('about.open')).click(); b(t('about.open.license')).click(); b(t('about.open.docs')).click(); });
+    expect(fake.calls.map((c) => c.method)).toEqual(expect.arrayContaining(['OpenSource', 'OpenLicense', 'OpenDocs']));
+  });
+  it('the native About text has the links', () => {
+    for (const lang of ['en', 'tr'] as const) {
+      setLang(lang);
+      const s = t('menu.about.text');
+      for (const p of ['{version}', '{source}', '{license_url}', '{docs}']) expect(s, lang + p).toContain(p);
+    }
+  });
+});

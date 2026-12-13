@@ -285,3 +285,17 @@ describe('Live values step: loading text (full GUI retest, finding 5)', () => {
     }
   });
 });
+
+describe('wizard Telegram step without a token (live GUI test, finding 1)', () => {
+  it('Save with an empty token is on and shows a specific error', async () => {
+    app.set({ auth: { pin_set: true, elevated: true } as never, conn: { state: 'connected', since: '' } });
+    fake.handlers.SetSecret = () => undefined;
+    await show(<Wizard first={false} startAt="telegram" />);
+    const input = root.querySelector('#wiz-tg-token') as HTMLInputElement;
+    const save = input.closest('form')!.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    await click(save);
+    expect(fake.calls.some((c) => c.method === 'SetSecret' || c.method === 'SetChannel')).toBe(false);
+    expect(root.querySelector('[role="alert"]')?.textContent).toBe(t('notify.telegram.token.empty'));
+  });
+});

@@ -222,3 +222,28 @@ func (f *fakeChannels) EmailOAuthStatus(context.Context) (email.OAuthStatus, err
 	return email.OAuthStatus{Auth: email.AuthPassword}, nil
 }
 func (f *fakeChannels) DisconnectEmailOAuth(context.Context) error { return nil }
+
+// Live GUI test (finding 1): Telegram cannot be on without a bot token.
+func TestTelegramOnNeedsToken(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t)
+	e.srv.b.Channels = &fakeChannels{}
+	c := typed.New(e.ln.dial(t))
+	if err := c.SetPIN(ctx, testPIN); err != nil {
+		t.Fatal(err)
+	}
+	on, off := true, false
+	err := c.Call(ctx, wire.MethodChannelsSettingsSet, wire.ChannelSettingsParams{Channel: "telegram", Enabled: &on}, nil)
+	if code(err) != wire.CodeInvalid || !strings.Contains(err.Error(), "bot token") {
+		t.Fatalf("on without token: %v", err)
+	}
+	if err := c.Call(ctx, wire.MethodChannelsSettingsSet, wire.ChannelSettingsParams{Channel: "telegram", Enabled: &off}, nil); err != nil {
+		t.Fatalf("off without token: %v", err)
+	}
+	if err := c.SetSecret(ctx, "telegram.token", fakeTelegramToken()); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Call(ctx, wire.MethodChannelsSettingsSet, wire.ChannelSettingsParams{Channel: "telegram", Enabled: &on}, nil); err != nil {
+		t.Fatalf("on with token: %v", err)
+	}
+}

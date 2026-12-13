@@ -49,6 +49,7 @@ function SecretField({
   help,
   more,
   href,
+  emptyText,
 }: {
   id: string;
   label: string;
@@ -60,13 +61,18 @@ function SecretField({
   help?: string;
   more?: string;
   href?: string;
+  emptyText?: string;
 }) {
   const [val, setVal] = useState('');
   const [msg, setMsg] = useState<Msg>(null);
   const inputId = 'secret-' + id.replace(/\./g, '-');
   async function save(e: Event) {
     e.preventDefault();
-    if (!val) return;
+    // Live GUI test (finding 1): Save with an empty field did nothing.
+    if (!val.trim()) {
+      setMsg({ kind: 'error', text: emptyText ?? t('notify.secret.empty') });
+      return;
+    }
     try {
       await api.setSecret(id, val);
       setVal('');
@@ -94,7 +100,7 @@ function SecretField({
       ) : (
         <p class="note">{t('notify.secret.unset')}</p>
       )}
-      <button type="submit" disabled={!elevated || !val}>{t('common.save')}</button>
+      <button type="submit" disabled={!elevated}>{t('common.save')}</button>
       {msg ? <p role={msg.kind === 'error' ? 'alert' : 'status'} class={'msg msg-' + msg.kind}>{msg.text}</p> : null}
     </form>
   );
@@ -174,6 +180,7 @@ function TelegramSection({
         help={t('help.telegram.token')}
         more={t('help.telegram.token.more')}
         href={HELP_LINKS.telegram}
+        emptyText={t('notify.telegram.token.empty')}
       />
       <h4>{t('notify.telegram.pair')}</h4>
       <p>{t('notify.telegram.steps')}</p>
@@ -401,6 +408,12 @@ function ChannelCard({
   async function save(e: Event) {
     e.preventDefault();
     setMsg(null);
+    // Live GUI test (finding 1): Telegram on without a bot token showed
+    // "The settings are saved.". vltd refuses it too.
+    if (ch.name === 'telegram' && enabled && !ch.secret?.set) {
+      setMsg({ kind: 'error', text: t('notify.telegram.token.missing') });
+      return;
+    }
     try {
       await api.setChannel(ch.name, enabled, sev, {});
       setMsg({ kind: 'ok', text: t('notify.saved') });

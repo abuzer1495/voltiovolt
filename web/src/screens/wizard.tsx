@@ -18,7 +18,7 @@ import { Login, SetPin } from './pin';
 import { ModeChoice } from './simple';
 import { LanguageChoice } from './general';
 import { ScaleChoice } from './scalechoice';
-import { ui } from '../mode';
+import { firstStartMode, ui } from '../mode';
 
 export const wizardWanted = createStore({ open: false, start: '' as Step | '' });
 
@@ -182,18 +182,26 @@ function PolicyStep({ elevated, onActivated }: { elevated: boolean; onActivated:
   );
 }
 
-function TelegramStep({ elevated }: { elevated: boolean; onDone?: () => void }) {
+function TelegramStep({ elevated, onSaved }: { elevated: boolean; onSaved?: () => void }) {
   const [token, setToken] = useState('');
   const [code, setCode] = useState('');
   const [expires, setExpires] = useState('');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   async function saveToken(e: Event) {
     e.preventDefault();
-    if (!token) return;
+    // Live GUI test (finding 1): Save with an empty token did nothing.
+    if (!token.trim()) {
+      setMsg({ kind: 'error', text: t('notify.telegram.token.empty') });
+      return;
+    }
     try {
       await api.setSecret('telegram.token', token);
       setToken('');
       await api.setChannel('telegram', true, 'WARNING', {});
+      // Live GUI test (finding 2): the Summary showed "Telegram:
+      // Skipped" after the token was saved. The step stays open for the
+      // pairing.
+      onSaved?.();
       setMsg({ kind: 'ok', text: t('notify.secret.saved') });
     } catch (x) {
       setMsg({ kind: 'error', text: errText(errorCode(x)) });
@@ -220,7 +228,7 @@ function TelegramStep({ elevated }: { elevated: boolean; onDone?: () => void }) 
           placeholder={t('help.telegram.token.example')}
           onInput={(e) => setToken((e.target as HTMLInputElement).value)} />
         <HelpLine text={t('help.telegram.token')} more={t('help.telegram.token.more')} href={HELP_LINKS.telegram} />
-        <button type="submit" disabled={!elevated || !token}>{t('common.save')}</button>
+        <button type="submit" disabled={!elevated}>{t('common.save')}</button>
       </form>
       <p>{t('notify.telegram.steps')}</p>
       <HelpLine text={t('help.telegram.pair')} more={t('help.telegram.pair.more')} />
@@ -357,6 +365,10 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
   const [modem, setModem] = useState<'yes' | 'no' | ''>('');
   const [portName, setPortName] = useState('');
   const [valuesWaitOver, setValuesWaitOver] = useState(false);
+  useEffect(() => {
+    // First start: Simple is preselected unless ui.mode is stored (OD-53).
+    if (first) void firstStartMode();
+  }, [first]);
   useEffect(() => {
     if (step !== 'values') return;
     setValuesWaitOver(false);
@@ -515,7 +527,7 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
       ) : null}
 
       {step === 'telegram' ? (
-        <TelegramStep elevated={elevated} onDone={() => { setRes((r) => ({ ...r, telegram: true })); next(); }} />
+        <TelegramStep elevated={elevated} onSaved={() => setRes((r) => ({ ...r, telegram: true }))} />
       ) : null}
 
       {step === 'email' ? <EmailServerStep elevated={elevated} /> : null}

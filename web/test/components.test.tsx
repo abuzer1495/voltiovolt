@@ -99,10 +99,11 @@ describe('PIN screen', () => {
   it('shows the error of vltd (PIN rule)', async () => {
     fake.handlers.SetPIN = () => Promise.reject(fake.goError('invalid'));
     await show(<SetPin />);
-    await type('#set-pin', 'abcdef');
-    await type('#set-again', 'abcdef');
+    await type('#set-pin', 'letmein');
+    await type('#set-again', 'letmein');
     await submit();
-    expect($('[role=alert]').textContent).toBe(t('err.invalid'));
+    // After the GUI checks, "invalid" is the common PIN rule (finding 1).
+    expect($('[role=alert]').textContent).toBe(t('pin.err.weak.common'));
   });
   it('login shows the block time and disables the input', async () => {
     const until = new Date(Date.now() + 30_000).toISOString();
@@ -385,6 +386,19 @@ describe('UPS Control screen', () => {
     for (const n of names) expect(byText(t(n)).disabled, n).toBe(true);
     expect(root.textContent).toContain(t('ups.noups'));
   });
+  // Usability test u13, finding 6: the last test result is a word, not
+  // the code TEST_PASSED or TEST_FAILED.
+  for (const lang of ['en', 'tr'] as const) {
+    it('shows the last test result in words (' + lang + ')', async () => {
+      setLang(lang);
+      await upsScreen(true, all, { result: 'TEST_PASSED', start: '2026-12-09T10:00:00Z', end: '2026-12-09T10:00:10Z', ups_failed: false, battery_low: false, cancelled: false });
+      expect(root.textContent).toContain(t('ups.passed'));
+      expect(root.textContent).not.toMatch(/TEST_PASSED|TEST_FAILED/);
+      expect(t('ups.failed')).not.toMatch(/TEST_/);
+      expect(t('ups.r.verified', { action: 'x', sends: 1 })).not.toContain('sends:');
+      setLang('en');
+    });
+  }
   it('has no shutdown button', async () => {
     await upsScreen(true);
     const labels = [...root.querySelectorAll('button')].map((b) => b.textContent ?? '');
@@ -426,7 +440,7 @@ describe('UPS Control screen', () => {
   });
   it('shows the new test result soon after the test ends', async () => {
     await upsScreen(true);
-    expect(root.textContent).not.toContain('TEST_PASSED');
+    expect(root.textContent).not.toContain(t('ups.passed'));
     let done = false;
     fake.handlers.UPSControlCapabilities = () => ({ connected: true, functions: all,
       last_test: done ? { result: 'TEST_PASSED', start: '2026-11-10T10:00:00Z', end: '2026-11-10T10:00:10Z', ups_failed: false, battery_low: false, cancelled: false } : undefined });
@@ -440,7 +454,7 @@ describe('UPS Control screen', () => {
         await Promise.resolve();
       });
       await act(async () => { await vi.runOnlyPendingTimersAsync(); });
-      expect(root.textContent).toContain('TEST_PASSED');
+      expect(root.textContent).toContain(t('ups.passed'));
       const n = fake.calls.filter((c) => c.method === 'UPSControlCapabilities').length;
       await act(async () => { vi.advanceTimersByTime(5 * TEST_POLL_MS); await Promise.resolve(); });
       // The reads stop after the result has changed.
@@ -466,7 +480,8 @@ describe('UPS Control screen', () => {
   });
   it('shows the last test result and its time', async () => {
     await upsScreen(true, all, { result: 'TEST_FAILED', start: '2026-11-10T10:00:00Z', end: '2026-11-10T10:00:10Z', ups_failed: false, battery_low: true, cancelled: false });
-    expect(root.textContent).toContain('TEST_FAILED');
+    expect(root.textContent).toContain(t('ups.failed'));
+    expect(root.textContent).not.toContain('TEST_FAILED');
     expect(root.textContent).toContain(t('ups.battery_low'));
   });
 });

@@ -285,3 +285,61 @@ describe('Live values step: loading text (full GUI retest, finding 5)', () => {
     }
   });
 });
+
+describe('wizard Telegram step without a token (live GUI test, finding 1)', () => {
+  it('Save with an empty token is on and shows a specific error', async () => {
+    app.set({ auth: { pin_set: true, elevated: true } as never, conn: { state: 'connected', since: '' } });
+    fake.handlers.SetSecret = () => undefined;
+    await show(<Wizard first={false} startAt="telegram" />);
+    const input = root.querySelector('#wiz-tg-token') as HTMLInputElement;
+    const save = input.closest('form')!.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    await click(save);
+    expect(fake.calls.some((c) => c.method === 'SetSecret' || c.method === 'SetChannel')).toBe(false);
+    expect(root.querySelector('[role="alert"]')?.textContent).toBe(t('notify.telegram.token.empty'));
+  });
+});
+
+describe('wizard Summary (live GUI test, finding 2)', () => {
+  async function toSummary(from: string[]) {
+    for (const s of from) {
+      expect(root.querySelector('.wizard-steps li[aria-current="step"]')?.getAttribute('title')).toBe(t('wizard.step.' + s));
+      await click(byText(t('wizard.skip')));
+    }
+    expect(root.textContent).toContain(t('wizard.step.summary'));
+    return [...root.querySelectorAll('dl.kv div')].map((d) => [d.querySelector('dt')?.textContent, d.querySelector('dd')?.textContent]);
+  }
+
+  it('Live values and Next: the Summary shows Yes', async () => {
+    app.set({ auth: { pin_set: true, elevated: true } as never, conn: { state: 'connected', since: '' } });
+    await show(<Wizard first={false} startAt="values" />);
+    await click(byText(t('wizard.next')));
+    const rows = await toSummary(['policy', 'telegram', 'email', 'email2', 'modem', 'interface']);
+    expect(rows).toContainEqual([t('wizard.step.values'), t('wizard.summary.yes')]);
+  });
+
+  it('Live values and Skip: the Summary shows Skipped', async () => {
+    app.set({ auth: { pin_set: true, elevated: true } as never, conn: { state: 'connected', since: '' } });
+    await show(<Wizard first={false} startAt="values" />);
+    const rows = await toSummary(['values', 'policy', 'telegram', 'email', 'email2', 'modem', 'interface']);
+    expect(rows).toContainEqual([t('wizard.step.values'), t('wizard.summary.skipped')]);
+  });
+
+  it('a saved Telegram token shows Yes; the step stays open for the pairing', async () => {
+    app.set({ auth: { pin_set: true, elevated: true } as never, conn: { state: 'connected', since: '' } });
+    fake.handlers.SetSecret = () => undefined;
+    fake.handlers.SetChannel = () => undefined;
+    await show(<Wizard first={false} startAt="telegram" />);
+    const input = root.querySelector('#wiz-tg-token') as HTMLInputElement;
+    await act(async () => {
+      input.value = '123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await click(input.closest('form')!.querySelector('button[type="submit"]') as HTMLButtonElement);
+    expect(root.textContent).toContain(t('notify.secret.saved'));
+    expect(root.querySelector('#wiz-tg-token')).toBeTruthy();
+    const rows = await toSummary(['telegram', 'email', 'email2', 'modem', 'interface']);
+    expect(rows).toContainEqual([t('wizard.step.telegram'), t('wizard.summary.yes')]);
+  });
+});

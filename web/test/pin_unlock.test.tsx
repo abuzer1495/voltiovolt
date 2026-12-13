@@ -126,15 +126,16 @@ describe('PIN change on the Security screen (header lock state)', () => {
   it('ends the session after a PIN change, so the header shows Locked', async () => {
     let elevated = true;
     app.set({ auth: { pin_set: true, elevated: true } as never });
-    fake.handlers.SetPIN = () => undefined;
+    fake.handlers.ChangePIN = () => undefined;
     fake.handlers.Logout = () => { elevated = false; };
     fake.handlers.AuthStatus = () => ({ pin_set: true, elevated });
     await show(<Security />);
+    await type('#chg-current', 'Zr7m3Kp9Qx');
     await type('#chg-pin', 'Wq5r8Tz2Lp');
     await type('#chg-again', 'Wq5r8Tz2Lp');
     await submit('form');
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-    expect(fake.calls.map((c) => c.method)).toContain('SetPIN');
+    expect(fake.calls).toContainEqual({ method: 'ChangePIN', args: ['Zr7m3Kp9Qx', 'Wq5r8Tz2Lp'] });
     expect(fake.calls.map((c) => c.method)).toContain('Logout');
     expect(app.get().auth?.elevated).toBe(false);
     expect(root.textContent).toContain(t('pin.changed'));

@@ -15,6 +15,12 @@ import (
 // demoToolsEnabled is true only in test and development builds.
 const demoToolsEnabled = true
 
+// instanceID is the single instance name of test and development builds.
+// It differs from the production name, so a test build (for example
+// --demo) runs next to an installed production VoltioVolt (usability test
+// u13, finding 24) instead of handing over to its window and stopping.
+const instanceID = "com.voltiovolt.app.dev"
+
 func prepareDemo(dir string, _ demoOpts) error {
 	return shotnav.PrepareDir(dir)
 }

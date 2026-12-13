@@ -159,7 +159,8 @@ describe('Simple screen', () => {
     expect(root.querySelectorAll('.simple-events li')).toHaveLength(3);
     expect(root.textContent).toContain('Power failure: on battery: ended');
     expect(root.textContent).not.toContain(t('plain.COMM_LOST'));
-    expect(btn(t('mode.ui.to_expert'))).toBeTruthy();
+    // The switch to Expert is in the header (App), not in the Simple screen.
+    expect([...root.querySelectorAll('button')].some((b) => b.textContent === t('mode.ui.to_expert'))).toBe(false);
     await act(async () => btn(t('simple.settings')).click());
     const panel = root.querySelector('.simple-settings') as HTMLElement;
     expect(panel.textContent).toContain(t('general.lang'));
@@ -185,8 +186,11 @@ describe('mode switch', () => {
     expect(root.querySelector('[data-mode="simple"]')).toBeTruthy();
     expect(root.querySelector('nav.nav')).toBeNull();
     expect(root.querySelector('.status-card')).toBeTruthy();
+    // The same place in both modes: the header.
+    expect(btn(t('mode.ui.to_expert')).closest('header.top')).toBeTruthy();
     await act(async () => { btn(t('mode.ui.to_expert')).click(); await tick(); });
     expect(ui.get().mode).toBe('expert');
+    expect(btn(t('mode.ui.to_simple')).closest('header.top')).toBeTruthy();
     expect(root.querySelector('nav.nav')).toBeTruthy();
     expect(fake.calls).toContainEqual({ method: 'SetSetting', args: [UI_MODE_KEY, 'expert'] });
     expect(fake.calls.some((c) => c.method === 'Login')).toBe(false);

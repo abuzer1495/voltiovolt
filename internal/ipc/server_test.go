@@ -253,7 +253,15 @@ func TestAllMethodsNoSecretInResponses(t *testing.T) {
 	if err != nil || len(al.Rows) == 0 {
 		t.Fatalf("audit.list: %v", err)
 	}
-	if err := c.SetPIN(ctx, "9q8w7e6r"); err != nil {
+	// A PIN change needs the current PIN (usability test u13, finding
+	// 12), also in the elevated state.
+	if err := c.SetPIN(ctx, "9q8w7e6r"); client.Code(err) != wire.CodeInvalid {
+		t.Fatalf("set_pin without the current PIN: %v", err)
+	}
+	if err := c.ChangePIN(ctx, "0000xx11", "9q8w7e6r"); client.Code(err) != wire.CodePINIncorrect {
+		t.Fatalf("set_pin with an incorrect current PIN: %v", err)
+	}
+	if err := c.ChangePIN(ctx, testPIN, "9q8w7e6r"); err != nil {
 		t.Fatalf("set_pin when elevated: %v", err)
 	}
 	// OD-50 (VLT-IS-011): a PIN change keeps the elevated state. Lock,

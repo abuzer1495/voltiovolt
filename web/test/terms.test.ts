@@ -31,12 +31,19 @@ describe('interface terms (docs/terms.md)', () => {
   });
 
   it('the mode names and the menu items are "Basit mod" and "Uzman mod"', () => {
-    expect(TR['mode.ui.to_simple']).toBe('Basit mod');
-    expect(TR['mode.ui.to_expert']).toBe('Uzman mod');
+    expect(TR['mode.ui.simple']).toBe('Basit');
+    expect(TR['mode.ui.expert']).toBe('Uzman');
     expect(TR['menu.view.simple']).toBe('&Basit mod');
     expect(TR['menu.view.expert']).toBe('&Uzman mod');
     expect(EN['menu.view.simple']).toBe('&Simple mode');
     expect(EN['menu.view.expert']).toBe('&Expert mode');
+  });
+
+  it('the header mode button names the action, not the current mode (live GUI test, finding 3)', () => {
+    expect(EN['mode.ui.to_expert']).toBe('Switch to Expert mode');
+    expect(EN['mode.ui.to_simple']).toBe('Switch to Simple mode');
+    expect(TR['mode.ui.to_expert']).toBe('Uzman moda geç');
+    expect(TR['mode.ui.to_simple']).toBe('Basit moda geç');
   });
 
   it('uses the Turkish terms of the table', () => {

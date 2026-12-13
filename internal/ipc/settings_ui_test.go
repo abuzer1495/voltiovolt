@@ -47,6 +47,11 @@ func TestSettingsSetUIPrefix(t *testing.T) {
 	if _, err := c.SetSetting(ctx, "uix.language", "tr"); client.Code(err) != wire.CodeNotElevated {
 		t.Fatalf("a key without the exact prefix: %v", err)
 	}
+	// The interface mode needs the elevated state (usability test u13,
+	// finding 13).
+	if _, err := c.SetSetting(ctx, store.SettingUIMode, "expert"); client.Code(err) != wire.CodeNotElevated {
+		t.Fatalf("ui.mode without elevation: %v", err)
+	}
 	// Elevated: the other key is accepted.
 	if err := c.Login(ctx, testPIN); err != nil {
 		t.Fatal(err)
@@ -56,6 +61,9 @@ func TestSettingsSetUIPrefix(t *testing.T) {
 	}
 	if _, err := c.SetSetting(ctx, store.SettingLanguage, "en"); err != nil {
 		t.Fatalf("ui. key elevated: %v", err)
+	}
+	if _, err := c.SetSetting(ctx, store.SettingUIMode, "expert"); err != nil {
+		t.Fatalf("ui.mode elevated: %v", err)
 	}
 
 	rows, err := e.au.List(ctx, 0, 500)

@@ -53,6 +53,8 @@ export interface AboutInfo {
   gui_protocol: number;
   license: string;
   source: string;
+  license_url?: string;
+  docs?: string;
   mode?: string;
   data_dir?: string;
 }
@@ -73,6 +75,8 @@ export interface AuthInfo {
   pin_set: boolean;
   elevated: boolean;
   block_until?: string;
+  /** Incorrect PINs that are still possible before a block. */
+  attempts_left?: number;
   /** Seconds until the idle time ends the elevated state (VLT-IS-011 OD-52). */
   idle_left?: number;
 }
@@ -364,6 +368,7 @@ export const api = {
   systemStatus: () => call<SystemStatus>('SystemStatus'),
   authStatus: () => call<AuthInfo>('AuthStatus'),
   setPIN: (pin: string) => call<void>('SetPIN', pin),
+  changePIN: (current: string, pin: string) => call<void>('ChangePIN', current, pin),
   removePIN: (pin: string) => call<void>('RemovePIN', pin),
   login: (pin: string) => call<void>('Login', pin),
   forgotPIN: (confirmation: string) => call<void>('ForgotPIN', confirmation),
@@ -404,12 +409,14 @@ export const api = {
   setInterfaceScale: (percent: number) => call<void>('SetInterfaceScale', percent),
   demoPowerFail: () => call<void>('DemoPowerFail'),
   openSource: () => call<void>('OpenSource'),
+  openLicense: () => call<void>('OpenLicense'),
   openHelp: (url: string) => call<void>('OpenHelp', url),
   // Native parts of the window (VLT-IS-011 TASK 03-00-00-005).
   theme: () => call<ThemeInfo>('Theme'),
   confirmNative: (r: ConfirmRequest) => call<'yes' | 'no' | 'cancel'>('ConfirmNative', r),
   setMenu: (st: MenuState) => call<void>('SetMenu', st),
   openDocs: () => call<void>('OpenDocs'),
+  setHelpSection: (section: string) => call<void>('SetHelpSection', section),
   // Notification Channels (VLT-IS-007 TASK 03-00-00-007).
   channels: () => call<ChannelsList>('Channels'),
   setChannel: (channel: string, enabled: boolean, minSeverity: string, settings: Record<string, unknown>) =>

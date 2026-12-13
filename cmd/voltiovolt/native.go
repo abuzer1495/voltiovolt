@@ -74,8 +74,9 @@ func addItems(menu *application.Menu, items []gui.MenuItem, action func(string))
 	}
 }
 
-// nativeConfirm shows a question dialog with Yes, No and Cancel. Cancel
-// is the default button and the Escape key (no action without a choice).
+// nativeConfirm shows a question dialog with Yes, No and Cancel, or only
+// Yes and Cancel when No is empty. Cancel is the default button and the
+// Escape key (no action without a choice).
 func nativeConfirm(app *application.App, win *application.WebviewWindow, r gui.ConfirmRequest) string {
 	res := make(chan string, 1)
 	answer := func(s string) func() {
@@ -91,7 +92,9 @@ func nativeConfirm(app *application.App, win *application.WebviewWindow, r gui.C
 	d.SetMessage(r.Text)
 	d.AttachToWindow(win)
 	d.AddButton(r.Yes).OnClick(answer("yes"))
-	d.AddButton(r.No).OnClick(answer("no"))
+	if r.No != "" {
+		d.AddButton(r.No).OnClick(answer("no"))
+	}
 	c := d.AddButton(r.Cancel).OnClick(answer("cancel"))
 	d.SetDefaultButton(c)
 	d.SetCancelButton(c)

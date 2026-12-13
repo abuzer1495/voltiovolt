@@ -173,10 +173,20 @@ func waitFor(t *testing.T, what string, f func() bool) {
 // start runs a Manager on the fake server.
 func start(t *testing.T, f *fakeServer) (*Manager, *API, *recorder) {
 	t.Helper()
+	return startWith(t, f, nil)
+}
+
+// startWith is start. It calls setup on the Manager before the Manager
+// starts, so that a test can change a Manager field with no data race.
+func startWith(t *testing.T, f *fakeServer, setup func(*Manager)) (*Manager, *API, *recorder) {
+	t.Helper()
 	rec := &recorder{}
 	m := NewManager("", rec, nil)
 	m.dial = f.dial
 	m.retry = 20 * time.Millisecond
+	if setup != nil {
+		setup(m)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { m.Run(ctx); close(done) }()

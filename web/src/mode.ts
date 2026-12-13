@@ -42,8 +42,54 @@ export async function loadMode(): Promise<UIMode> {
   return mode;
 }
 
-/** setMode changes the mode at once and stores it. */
-export async function setMode(mode: UIMode): Promise<void> {
+let lockedCheck: () => boolean = () => false;
+
+/**
+ * setModeLock sets the check "the GUI is locked" (state.ts: a PIN is set
+ * and the session is not elevated). While locked, the mode does not
+ * change (usability test u13, finding 13).
+ */
+export function setModeLock(f: () => boolean): void {
+  lockedCheck = f;
+}
+
+/** modeLocked tells whether the lock protects the mode now. */
+export function modeLocked(): boolean {
+  return lockedCheck();
+}
+
+/**
+ * firstStartMode is for the wizard at the first start. When ui.mode is
+ * not stored in the Settings (a new data folder), the mode is Simple, the
+ * default of OD-53. A choice in localStorage from an earlier VoltioVolt
+ * (the WebView keeps it for all data folders) is removed. Usability test
+ * u13, finding 31: the wizard of a first start preselected Expert. When
+ * ui.mode is stored, or the Settings cannot be read, nothing changes.
+ */
+export async function firstStartMode(): Promise<UIMode> {
+  try {
+    const r = await api.settings();
+    const s = (r?.settings ?? []).find((x) => x.key === UI_MODE_KEY);
+    if (!s || !s.default) return ui.get().mode;
+  } catch {
+    return ui.get().mode;
+  }
+  try {
+    localStorage.removeItem(LOCAL_KEY);
+  } catch {
+    /* no local store */
+  }
+  ui.set({ mode: 'simple', loaded: true });
+  return 'simple';
+}
+
+/**
+ * setMode changes the mode at once and stores it. While the GUI is locked
+ * it does nothing and gives false (force: the demo navigation of the
+ * screenshots).
+ */
+export async function setMode(mode: UIMode, force = false): Promise<boolean> {
+  if (!force && lockedCheck()) return false;
   ui.set({ mode, loaded: true });
   try {
     localStorage.setItem(LOCAL_KEY, mode);
@@ -55,4 +101,5 @@ export async function setMode(mode: UIMode): Promise<void> {
   } catch {
     /* kept in localStorage */
   }
+  return true;
 }

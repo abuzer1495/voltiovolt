@@ -124,7 +124,7 @@ describe('menu bar (step 2.1)', () => {
     expect(Object.keys(st.texts).sort()).toEqual([...MENU_KEYS].sort());
     expect(st.texts['menu.file']).toBe('&Dosya');
     expect(st.texts['menu.view']).toBe('&Görünüm');
-    expect(st.texts['menu.tools.simhelp']).toBe('&Simülatör yardımı');
+    expect(st.texts['menu.tools.simhelp']).toBe('&Simülatör yardımı (çevrimiçi, İngilizce)');
     expect(st.texts['menu.help.about']).toBe('VoltioVolt &hakkında');
     expect(st.mode).toBe('simple');
     expect(st.scale).toBe('125');
@@ -200,7 +200,7 @@ describe('native confirmation (step 2.2)', () => {
     native.set({ dialogs: true });
     fake.handlers.ConfirmNative = () => 'yes';
     expect(await confirmNative('Etkinleştir', 'Emin misiniz?')).toBe('yes');
-    expect(fake.calls).toContainEqual({ method: 'ConfirmNative', args: [{ title: 'Etkinleştir', text: 'Emin misiniz?', yes: 'Evet', no: 'Hayır', cancel: 'Vazgeç' }] });
+    expect(fake.calls).toContainEqual({ method: 'ConfirmNative', args: [{ title: 'Etkinleştir', text: 'Emin misiniz?', yes: 'Etkinleştir', no: '', cancel: 'Vazgeç' }] });
   });
   for (const [answer, done] of [['yes', 'confirm'], ['no', 'cancel'], ['cancel', 'cancel']] as const) {
     it(`Confirm: native "${answer}" → ${done}`, async () => {

@@ -3,18 +3,19 @@
 // status card, tiles, the automatic shutdown, a 1 h live chart, the last 3
 // Events in plain language and a small settings panel. It has no elevated
 // settings. The countdown banner with Cancel is the same as in Expert mode.
+import { CommLostHelp } from '../commhelp';
 import { useState } from 'preact/hooks';
 import type { Countdown, PolicyInfo, StatusPush, VltEvent } from '../api';
 import { DASH, num, time, value } from '../format';
 import { t } from '../i18n';
-import { setMode, ui, type UIMode } from '../mode';
+import { modeLocked, setMode, ui, type UIMode } from '../mode';
 import { app } from '../state';
 import { useStore } from '../store';
 import { LanguageSettings } from './general';
 import { History } from './history';
 import { ScaleChoice } from './scalechoice';
 import { batteryReason } from './battery';
-import { liveValues } from './dashboard';
+import { liveValues, runtimeMissing } from './dashboard';
 import { startWizard } from './wizard';
 import { eventTypeText } from './dashboard';
 
@@ -47,9 +48,11 @@ export function health(s: StatusPush | null, cd: Countdown | null): HealthInfo {
   const problem: HealthReason[] = [];
   const attention: HealthReason[] = [];
   if (cd?.active) problem.push({ key: 'health.countdown' });
-  if (s && s.device?.state === 'detecting' && !s.ups?.comm_lost) {
-    // At the start (also in Demo) vltd first looks for the UPS. This is
-    // not a lost link: the first values come in a few seconds.
+  if (!s || (s.device?.state === 'detecting' && !s.ups?.comm_lost)) {
+    // At the start (also in Demo) vltd first looks for the UPS, and the
+    // first status push can come a few seconds after the connection to
+    // vltd. This is not a lost link: the first values come in a few
+    // seconds (usability test u13, finding 17).
     attention.push({ key: 'health.detecting' });
     return { level: problem.length ? 'problem' : 'attention', reasons: [...problem, ...attention] };
   }
@@ -101,25 +104,32 @@ export function triggerSentence(p: PolicyInfo | null): string {
   });
 }
 
-/** ModeChoice switches between Simple and Expert. No PIN is necessary. */
+/**
+ * ModeChoice switches between Simple and Expert. While the GUI is locked
+ * (a PIN is set), the choice is disabled (usability test u13, finding 13).
+ */
 export function ModeChoice({ name = 'ui-mode' }: { name?: string }) {
   const m = useStore(ui).mode;
+  useStore(app);
+  const locked = modeLocked();
   const pick = (v: UIMode) => void setMode(v);
   return (
-    <fieldset class="radio">
+    <fieldset class="radio" disabled={locked}>
       <legend>{t('mode.ui.title')}</legend>
-      <label class="check"><input type="radio" name={name} checked={m === 'simple'} onChange={() => pick('simple')} /> {t('mode.ui.simple')}</label>
-      <label class="check"><input type="radio" name={name} checked={m === 'expert'} onChange={() => pick('expert')} /> {t('mode.ui.expert')}</label>
+      <label class="check"><input type="radio" name={name} checked={m === 'simple'} disabled={locked} onChange={() => pick('simple')} /> {t('mode.ui.simple')}</label>
+      <label class="check"><input type="radio" name={name} checked={m === 'expert'} disabled={locked} onChange={() => pick('expert')} /> {t('mode.ui.expert')}</label>
+      {locked ? <p class="note">{t('locked.need')}</p> : null}
       <p class="small">{t('mode.ui.help')}</p>
     </fieldset>
   );
 }
 
-function Tile({ label, text }: { label: string; text: string }) {
+function Tile({ label, text, hint }: { label: string; text: string; hint?: string }) {
   return (
-    <div class="tile">
+    <div class="tile" title={hint}>
       <div class="tile-label">{label}</div>
       <div class="tile-value">{text}</div>
+      {hint ? <div class="tile-hint small">{hint}</div> : null}
     </div>
   );
 }
@@ -144,12 +154,13 @@ export function Simple() {
               {h.reasons.slice(1).map((r) => <li>{t(r.key, r.vars)}</li>)}
             </ul>
           ) : null}
+          {s.status && h.reasons.some((r) => r.key === 'health.comm_lost') ? <CommLostHelp s={s.status} simple /> : null}
         </div>
       </section>
       <section class="tiles" aria-label={t('dash.values')}>
         <Tile label={t('dash.battery_charge')} text={value(charge, 0)} />
         <Tile label={t('dash.load')} text={value(m['load.percent'], 0)} />
-        <Tile label={t('dash.runtime')} text={value(m['battery.runtime'], 0, t('unit.min'))} />
+        <Tile label={t('dash.runtime')} text={value(m['battery.runtime'], 0, t('unit.min'))} hint={runtimeMissing(s.status) ? t('dash.runtime.none') : undefined} />
         <Tile label={t('dash.input_voltage')} text={value(m['input.voltage'], 0)} />
         <Tile label={t('dash.output_voltage')} text={value(m['output.voltage'], 0)} />
         <Tile label={t('simple.health')} text={t('health.' + h.level)} />
@@ -174,7 +185,6 @@ export function Simple() {
         )}
       </section>
       <div class="row">
-        <button type="button" onClick={() => void setMode('expert')}>{t('mode.ui.to_expert')}</button>
         <button type="button" aria-expanded={panel} onClick={() => setPanel(!panel)}>{t('simple.settings')}</button>
       </div>
       {panel ? (

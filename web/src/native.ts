@@ -126,13 +126,51 @@ export function onWizard(f: () => void): void {
 /** menuAction runs a command of the menu bar in the front end. */
 export function menuAction(a: unknown): void {
   if (a === 'mode:simple' || a === 'mode:expert') {
-    void setMode(a === 'mode:simple' ? 'simple' : 'expert');
+    // While locked the mode does not change (usability test u13, finding
+    // 13): send the menu again, so that its radio item shows the real mode.
+    void setMode(a === 'mode:simple' ? 'simple' : 'expert').then((ok) => {
+      if (!ok) {
+        lastMenu = '';
+        sendMenu();
+      }
+    });
   } else if (a === 'wizard') {
     wizard?.();
   } else if (typeof a === 'string' && a.startsWith('scale:')) {
     const v = parseScale(a.slice(6));
     if (v) void setScale(v);
   }
+}
+
+/**
+ * HELP_SECTION is the section of the user guide for each screen (the
+ * keys of gui.HelpSections). F1 and Help > Documentation open the guide
+ * at this section (usability test u13, finding 19). The guide is in
+ * English only; the menu texts tell this.
+ */
+export const HELP_SECTION: Record<string, string> = {
+  dashboard: 'interface',
+  simple: 'interface',
+  ups: 'interface',
+  events: 'interface',
+  general: 'interface',
+  device: 'wizard',
+  wizard: 'wizard',
+  history: 'history',
+  policy: 'policy',
+  notifications: 'policy',
+  security: 'pin',
+};
+
+let lastSection: string | null = null;
+/** setHelpScreen tells the Go side the screen for F1 (app.tsx). */
+export function setHelpScreen(screen: string): void {
+  const s = HELP_SECTION[screen] ?? '';
+  if (s === lastSection) return;
+  lastSection = s;
+  void api.setHelpSection(s).catch(() => {
+    lastSection = null;
+  });
 }
 
 /** onF1 opens the documentation (step 4). */
@@ -172,13 +210,16 @@ export function resetNative(): void {
 }
 
 /**
- * confirmNative asks with the native Yes / No / Cancel dialog. null: no
- * native dialog (the caller shows its own dialog).
+ * confirmNative asks with a native dialog with two buttons: the action
+ * (the title, for example "Activate") and Cancel, like the inline dialog.
+ * A question with Yes, No and Cancel was not clear for a yes/no question
+ * (usability test u13, finding 9). null: no native dialog (the caller
+ * shows its own dialog).
  */
 export async function confirmNative(title: string, text: string): Promise<'yes' | 'no' | 'cancel' | null> {
   if (!native.get().dialogs) return null;
   try {
-    const r = await api.confirmNative({ title, text, yes: t('common.yes'), no: t('common.no'), cancel: t('common.cancel') });
+    const r = await api.confirmNative({ title, text, yes: title, no: '', cancel: t('common.cancel') });
     return r === 'yes' || r === 'no' || r === 'cancel' ? r : null;
   } catch {
     return null;

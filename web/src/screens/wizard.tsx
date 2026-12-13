@@ -182,7 +182,7 @@ function PolicyStep({ elevated, onActivated }: { elevated: boolean; onActivated:
   );
 }
 
-function TelegramStep({ elevated }: { elevated: boolean; onDone?: () => void }) {
+function TelegramStep({ elevated, onSaved }: { elevated: boolean; onSaved?: () => void }) {
   const [token, setToken] = useState('');
   const [code, setCode] = useState('');
   const [expires, setExpires] = useState('');
@@ -198,6 +198,10 @@ function TelegramStep({ elevated }: { elevated: boolean; onDone?: () => void }) 
       await api.setSecret('telegram.token', token);
       setToken('');
       await api.setChannel('telegram', true, 'WARNING', {});
+      // Live GUI test (finding 2): the Summary showed "Telegram:
+      // Skipped" after the token was saved. The step stays open for the
+      // pairing.
+      onSaved?.();
       setMsg({ kind: 'ok', text: t('notify.secret.saved') });
     } catch (x) {
       setMsg({ kind: 'error', text: errText(errorCode(x)) });
@@ -523,7 +527,7 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
       ) : null}
 
       {step === 'telegram' ? (
-        <TelegramStep elevated={elevated} onDone={() => { setRes((r) => ({ ...r, telegram: true })); next(); }} />
+        <TelegramStep elevated={elevated} onSaved={() => setRes((r) => ({ ...r, telegram: true }))} />
       ) : null}
 
       {step === 'email' ? <EmailServerStep elevated={elevated} /> : null}

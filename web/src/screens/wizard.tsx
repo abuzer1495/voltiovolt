@@ -355,6 +355,19 @@ export function valuesLoading(st: StatusPush | null, waitOver: boolean): boolean
   return !st || modeOf(st) === 'unknown' || (st.device?.state === 'connected' && !st.ups?.comm_lost);
 }
 
+/** typedPinForm is the form of the PIN step when a PIN field has text. */
+export function typedPinForm(root: HTMLElement | null): HTMLFormElement | null {
+  const form = root?.querySelector<HTMLFormElement>('section.pin form') ?? null;
+  if (!form) return null;
+  return [...form.querySelectorAll('input')].some((i) => i.value !== '') ? form : null;
+}
+
+/** submitForm sends the submit event of form (the same as its button). */
+function submitForm(form: HTMLFormElement): void {
+  if (typeof form.requestSubmit === 'function') form.requestSubmit();
+  else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+}
+
 export function Wizard({ first = false, portable = false, startAt, onDone }: { first?: boolean; portable?: boolean; startAt?: Step; onDone?: () => void }) {
   const s = useStore(app);
   const uiMode = useStore(ui).mode;
@@ -416,9 +429,16 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
       if (!modem) return;
       setRes((r) => ({ ...r, modem: modem as 'yes' | 'no' }));
     }
-    if (step === 'pin' && !pinOptional && !s.auth?.pin_set) return;
-    if (step === 'pin' && pinOptional && !s.auth?.pin_set) {
-      skip();
+    if (step === 'pin' && !s.auth?.pin_set) {
+      // Usability test u18, H2: a typed PIN is saved with Next, as with
+      // "Set PIN". The PIN checks and their messages are the same. Only
+      // empty PIN fields skip the step (portable mode).
+      const form = typedPinForm(overlay.current);
+      if (form) {
+        submitForm(form);
+        return;
+      }
+      if (pinOptional) skip();
       return;
     }
     next();

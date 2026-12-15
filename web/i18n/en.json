@@ -647,6 +647,7 @@
   "tray.quitConfirm": "If you quit, VoltioVolt stops the monitoring and the automatic shutdown.",
   "tray.runtime": "runtime {minutes} min",
   "tray.stillMonitoring": "VoltioVolt continues to monitor the UPS in the tray.",
+  "tray.stillMonitoringMinimised": "VoltioVolt continues to monitor the UPS. The window is minimised: open it again from the taskbar.",
   "trigger.charge_below_percent": "charge below the limit",
   "trigger.comm_lost_on_battery_seconds": "communication lost on battery",
   "trigger.low_battery_flag": "battery low signal of the UPS",

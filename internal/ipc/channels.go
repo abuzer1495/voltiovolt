@@ -134,7 +134,34 @@ func testError(err error) *wire.Error {
 	case errors.Is(err, notify.ErrNoChannel):
 		return invalid("unknown channel")
 	}
-	return &wire.Error{Code: wire.CodeSendFailed, Message: redact.Scrub(err.Error())}
+	return &wire.Error{Code: sendFailedCode(err), Message: redact.Scrub(err.Error())}
+}
+
+// sendReasonCodes are the error codes of the reasons of a failed e-mail
+// send (usability test u18, K3).
+var sendReasonCodes = map[string]string{
+	email.ReasonHost:     wire.CodeSendHost,
+	email.ReasonConnect:  wire.CodeSendConnect,
+	email.ReasonTimeout:  wire.CodeSendTimeout,
+	email.ReasonTLS:      wire.CodeSendTLS,
+	email.ReasonAuth:     wire.CodeSendAuth,
+	email.ReasonPassword: wire.CodeSendPassword,
+}
+
+// sendFailedCode is the error code of a failed test message: the code of
+// the safe reason, or CodeSendFailed when the reason is not known. The
+// router stops a slow Channel with its send timeout (context deadline).
+func sendFailedCode(err error) string {
+	var se *email.SendError
+	if errors.As(err, &se) {
+		if c, ok := sendReasonCodes[se.Reason]; ok {
+			return c
+		}
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return wire.CodeSendTimeout
+	}
+	return wire.CodeSendFailed
 }
 
 var errNoChat = errors.New("no paired chat")

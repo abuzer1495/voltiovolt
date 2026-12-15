@@ -40,6 +40,8 @@ export interface WizardResult {
   policy: boolean;
   telegram: boolean;
   email: boolean;
+  /** emailTest is the result of the last e-mail test in the wizard. */
+  emailTest?: 'sent' | 'failed' | '';
   modem: 'yes' | 'no' | 'skip' | '';
 }
 
@@ -298,7 +300,7 @@ function EmailServerStep({ elevated }: { elevated: boolean }) {
   );
 }
 
-function EmailAccountStep({ elevated, onSaved }: { elevated: boolean; onSaved: () => void }) {
+function EmailAccountStep({ elevated, onSaved, onTested }: { elevated: boolean; onSaved: () => void; onTested?: (sent: boolean) => void }) {
   const d = useStore(emailDraft);
   const set = (v: Partial<typeof d>) => emailDraft.set({ ...emailDraft.get(), ...v });
   const [password, setPassword] = useState('');
@@ -327,8 +329,10 @@ function EmailAccountStep({ elevated, onSaved }: { elevated: boolean; onSaved: (
     try {
       await api.channelTest('email');
       setMsg({ kind: 'ok', text: t('notify.test.sent') });
+      onTested?.(true);
     } catch (x) {
       setMsg({ kind: 'error', text: errText(errorCode(x)) });
+      onTested?.(false);
     }
   }
   return (
@@ -391,6 +395,27 @@ function submitForm(form: HTMLFormElement): void {
   else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 }
 
+/**
+ * telegramSummary is the Summary text of Telegram. "Yes" only when a chat
+ * is paired (usability test u18, H5). chats null: the state is not known.
+ */
+export function telegramSummary(saved: boolean, chats: number | null): string {
+  if (!saved) return t('wizard.summary.skipped');
+  if (chats === null) return t('wizard.summary.saved');
+  return chats > 0 ? t('wizard.summary.yes') : t('wizard.summary.telegram.nochat');
+}
+
+/**
+ * emailSummary is the Summary text of e-mail. "Yes" only after a test
+ * message was sent (usability test u18, H5).
+ */
+export function emailSummary(saved: boolean, test: 'sent' | 'failed' | ''): string {
+  if (!saved) return t('wizard.summary.skipped');
+  if (test === 'sent') return t('wizard.summary.email.sent');
+  if (test === 'failed') return t('wizard.summary.email.failed');
+  return t('wizard.summary.email.untested');
+}
+
 export function Wizard({ first = false, portable = false, startAt, onDone }: { first?: boolean; portable?: boolean; startAt?: Step; onDone?: () => void }) {
   const s = useStore(app);
   const uiMode = useStore(ui).mode;
@@ -401,6 +426,21 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
   const [modem, setModem] = useState<'yes' | 'no' | ''>('');
   const [portName, setPortName] = useState('');
   const [valuesWaitOver, setValuesWaitOver] = useState(false);
+  const [tgChats, setTgChats] = useState<number | null>(null);
+  useEffect(() => {
+    // Usability test u18, H5: the Summary said "Yes" for Telegram with no
+    // paired chat. Read the real state of the channel for the Summary.
+    if (step !== 'summary' || !res.telegram) return;
+    let stop = false;
+    setTgChats(null);
+    void api.channels().then((l) => {
+      const tg = l?.channels?.find((c) => c.name === 'telegram');
+      if (!stop) setTgChats(tg ? tg.chats : null);
+    }, () => undefined);
+    return () => {
+      stop = true;
+    };
+  }, [step, res.telegram]);
   useEffect(() => {
     // First start: Simple is preselected unless ui.mode is stored (OD-53).
     if (first) void firstStartMode();
@@ -577,7 +617,8 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
       {step === 'email' ? <EmailServerStep elevated={elevated} /> : null}
 
       {step === 'email2' ? (
-        <EmailAccountStep elevated={elevated} onSaved={() => setRes((r) => ({ ...r, email: true }))} />
+        <EmailAccountStep elevated={elevated} onSaved={() => setRes((r) => ({ ...r, email: true, emailTest: '' }))}
+          onTested={(sent) => setRes((r) => ({ ...r, emailTest: sent ? 'sent' : 'failed' }))} />
       ) : null}
 
       {step === 'modem' ? (
@@ -608,8 +649,8 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
             <div><dt>{t('wizard.summary.port')}</dt><dd>{res.port || t('wizard.summary.skipped')}</dd></div>
             <div><dt>{t('wizard.step.values')}</dt><dd>{res.values ? t('wizard.summary.yes') : t('wizard.summary.skipped')}</dd></div>
             <div><dt>{t('wizard.step.policy')}</dt><dd>{res.policy ? t('wizard.summary.active') : t('wizard.summary.skipped')}</dd></div>
-            <div><dt>{t('wizard.step.telegram')}</dt><dd>{res.telegram ? t('wizard.summary.yes') : t('wizard.summary.skipped')}</dd></div>
-            <div><dt>{t('notify.channel.email')}</dt><dd>{res.email ? t('wizard.summary.yes') : t('wizard.summary.skipped')}</dd></div>
+            <div><dt>{t('wizard.step.telegram')}</dt><dd>{telegramSummary(res.telegram, tgChats)}</dd></div>
+            <div><dt>{t('notify.channel.email')}</dt><dd>{emailSummary(res.email, res.emailTest ?? '')}</dd></div>
             <div><dt>{t('wizard.step.modem')}</dt><dd>
               {res.modem === 'yes' ? t('wizard.modem.yes') : res.modem === 'no' ? t('wizard.modem.no') : t('wizard.summary.skipped')}
             </dd></div>

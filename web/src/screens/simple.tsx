@@ -4,11 +4,12 @@
 // Events in plain language and a small settings panel. It has no elevated
 // settings. The countdown banner with Cancel is the same as in Expert mode.
 import { CommLostHelp } from '../commhelp';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Countdown, PolicyInfo, StatusPush, VltEvent } from '../api';
 import { DASH, num, time, value } from '../format';
 import { t } from '../i18n';
 import { modeLocked, setMode, ui, type UIMode } from '../mode';
+import { reveal } from '../reveal';
 import { app } from '../state';
 import { useStore } from '../store';
 import { LanguageSettings } from './general';
@@ -166,6 +167,10 @@ function Tile({ label, text, hint }: { label: string; text: string; hint?: strin
 export function Simple() {
   const s = useStore(app);
   const [panel, setPanel] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (panel) reveal(panelRef.current);
+  }, [panel]);
   const h = health(s.status, s.countdown);
   const m = liveValues(s.status);
   const charge = m['battery.charge'] ?? m['battery.charge_estimate'];
@@ -218,7 +223,7 @@ export function Simple() {
         <button type="button" aria-expanded={panel} onClick={() => setPanel(!panel)}>{t('simple.settings')}</button>
       </div>
       {panel ? (
-        <section class="card simple-settings" aria-labelledby="simple-settings-title">
+        <section class="card simple-settings" aria-labelledby="simple-settings-title" ref={panelRef}>
           <h3 id="simple-settings-title">{t('simple.settings')}</h3>
           <LanguageSettings />
           <ScaleChoice id="ui-scale-simple" />

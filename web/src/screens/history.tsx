@@ -103,6 +103,16 @@ export const CHARTS: ChartDef[] = [
 /** SIMPLE_CHART is the 1 h live chart of the Simple mode (VLT-IS-011 003). */
 export const SIMPLE_CHART: ChartDef = { id: 'simple', title: 'simple.chart', names: ['input.voltage', 'load.percent'], two: true };
 
+/**
+ * CHART_CURSOR is the cursor option of the charts. A click on the legend
+ * of uPlot does not hide a series: only the labelled check boxes above the
+ * chart do. Usability test u18, H8: one unseen click on the legend hid
+ * "Input voltage". The choice was saved (OD-49) and the series stayed
+ * hidden after a restart and on the History screen. uPlot adds the legend
+ * click only when cursor.bind.click gives a listener.
+ */
+export const CHART_CURSOR: uPlot.Cursor = { bind: { click: () => null } };
+
 /** SERIES_VISIBILITY_KEY is the "ui." Setting of OD-49. */
 export const SERIES_VISIBILITY_KEY = 'ui.history.series_visibility';
 
@@ -211,6 +221,7 @@ function Chart({ def, series, vis, onVisible, spanSec = 3600 }: {
       scales,
       axes,
       legend: { show: true },
+      cursor: CHART_CURSOR,
       series: [
         { label: t('event.time'), value: (_u: uPlot, v: number | null) => (v == null ? DASH : time(new Date(v * 1000).toISOString())) },
         ...def.names.map((n, i) => ({

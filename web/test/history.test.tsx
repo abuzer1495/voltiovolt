@@ -12,11 +12,13 @@ vi.mock('../src/bridge', () => import('./fakebridge'));
 // uPlot needs a 2D canvas, which happy-dom does not give. The mock also
 // counts constructors: a data refresh must not make a new chart (RQ-03).
 let plotsCreated = 0;
+let lastOpts: { cursor?: unknown } | null = null;
 vi.mock('uplot', () => {
   class Fake {
     series: { show?: boolean }[];
-    constructor(opts: { series: { show?: boolean }[] }) {
+    constructor(opts: { series: { show?: boolean }[]; cursor?: unknown }) {
       plotsCreated++;
+      lastOpts = opts;
       this.series = opts.series.map((s) => ({ ...s }));
     }
     setData(): void { /* keep this instance */ }
@@ -144,5 +146,19 @@ describe('x range with one point', () => {
     const { xRange } = await import('../src/screens/history');
     expect(xRange([10, 20, 30], 10, 30, 3600)).toEqual([10, 30]);
     expect(xRange([], 0, 1, 3600)).toEqual([0, 1]);
+  });
+});
+
+// Usability test u18, H8: a click on the uPlot legend hid "Input voltage"
+// and saved it. uPlot adds its legend click listener only when
+// cursor.bind.click gives one.
+describe('chart legend click (u18 H8)', () => {
+  it('the charts give no legend click listener', async () => {
+    await show();
+    expect(plotsCreated).toBeGreaterThan(0);
+    const bind = (lastOpts?.cursor as { bind?: { click?: (...a: unknown[]) => unknown } } | undefined)?.bind;
+    expect(typeof bind?.click).toBe('function');
+    expect(bind!.click!({}, document.createElement('tr'), () => undefined)).toBeNull();
+    expect(fake.calls.filter((c) => c.method === 'SetSetting')).toEqual([]);
   });
 });

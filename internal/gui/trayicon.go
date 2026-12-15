@@ -135,16 +135,20 @@ type TrayTexts struct {
 	// 03-00-00-001 step 5): the first close of the window, and the quit
 	// confirmation with the buttons Quit and Cancel.
 	StillMonitoring string `json:"still_monitoring,omitempty"`
-	QuitConfirm     string `json:"quit_confirm,omitempty"`
-	Cancel          string `json:"cancel,omitempty"`
+	// StillMonitoringMinimised is the hint of the first close when there is
+	// no tray icon and the window is minimised (usability test u18, K16).
+	StillMonitoringMinimised string `json:"still_monitoring_minimised,omitempty"`
+	QuitConfirm              string `json:"quit_confirm,omitempty"`
+	Cancel                   string `json:"cancel,omitempty"`
 }
 
 // DefaultTrayTexts are the English texts (the same as web/i18n/en.json).
 var DefaultTrayTexts = TrayTexts{Mains: "VLT: mains power", Battery: "VLT: on battery", Critical: "VLT: CRITICAL",
 	Offline: "VLT: no connection", Runtime: "runtime {minutes} min", Open: "Open", Lock: "Lock", Quit: "Quit",
-	StillMonitoring: "VoltioVolt continues to monitor the UPS in the tray.",
-	QuitConfirm:     "If you quit, VoltioVolt stops the monitoring and the automatic shutdown.",
-	Cancel:          "Cancel"}
+	StillMonitoring:          "VoltioVolt continues to monitor the UPS in the tray.",
+	StillMonitoringMinimised: "VoltioVolt continues to monitor the UPS. The window is minimised: open it again from the taskbar.",
+	QuitConfirm:              "If you quit, VoltioVolt stops the monitoring and the automatic shutdown.",
+	Cancel:                   "Cancel"}
 
 // WithDefaults returns tx with each empty text replaced by the English
 // default text.
@@ -156,7 +160,8 @@ func (tx TrayTexts) WithDefaults() TrayTexts {
 	}{
 		{&tx.Mains, d.Mains}, {&tx.Battery, d.Battery}, {&tx.Critical, d.Critical}, {&tx.Offline, d.Offline},
 		{&tx.Runtime, d.Runtime}, {&tx.Open, d.Open}, {&tx.Lock, d.Lock}, {&tx.Quit, d.Quit},
-		{&tx.StillMonitoring, d.StillMonitoring}, {&tx.QuitConfirm, d.QuitConfirm}, {&tx.Cancel, d.Cancel},
+		{&tx.StillMonitoring, d.StillMonitoring}, {&tx.StillMonitoringMinimised, d.StillMonitoringMinimised},
+		{&tx.QuitConfirm, d.QuitConfirm}, {&tx.Cancel, d.Cancel},
 	} {
 		if *f.v == "" {
 			*f.v = f.def

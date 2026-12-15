@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Shutdown Policy screen (TASK 03-00-00-006).
 // WARNING: This screen controls the automatic shutdown of the computer.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { eventTypeText } from './dashboard';
 import { api, errorCode, type Countdown, type PolicyInfo, type SimResult } from '../api';
 import { Badge, Confirm, errText } from '../components';
@@ -9,6 +9,7 @@ import { HelpLine } from '../help';
 import { DASH, time } from '../format';
 import { t, tn } from '../i18n';
 import { canActivate, FIELDS, toValues, type Field } from '../policyform';
+import { reveal } from '../reveal';
 import { app, refreshPolicy } from '../state';
 import { useStore } from '../store';
 
@@ -16,6 +17,18 @@ function show(f: Field, v: unknown): string {
   if (f.kind === 'bool') return t(v ? 'common.on' : 'common.off');
   if (f.kind === 'action') return t('policy.action.' + String(v));
   return `${v} ${f.unit ? t('unit.' + f.unit) : ''}`.trim();
+}
+
+/**
+ * policyValueText is a policy value as the user reads it: the unit of a
+ * number, the word of an action or a switch, and "Off" for a trigger with
+ * the value 0 (usability test u18, K1: the wizard showed raw values such
+ * as "300" and "on").
+ */
+export function policyValueText(f: Field, v: unknown): string {
+  if (v === undefined || v === null) return DASH;
+  if (f.key.startsWith('trigger.') && (v === 0 || v === false)) return t('common.off');
+  return show(f, v);
 }
 
 function formOf(p: PolicyInfo): Record<string, string | boolean> {
@@ -260,6 +273,10 @@ export function Policy() {
   const elevated = !!s.auth?.elevated;
   const p = s.policy;
   const [edit, setEdit] = useState(false);
+  const editRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (edit) reveal(editRef.current);
+  }, [edit]);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error' | 'warn'; text: string } | null>(null);
   const [sim, setSim] = useState<SimResult | null>(null);
   const [ask, setAsk] = useState<'activate' | 'deactivate' | null>(null);
@@ -337,7 +354,7 @@ export function Policy() {
             {msg ? <p role={msg.kind === 'error' ? 'alert' : 'status'} class={'msg msg-' + msg.kind}>{msg.text}</p> : null}
           </section>
           {edit && elevated && !p.fallback ? (
-            <section class="card" aria-labelledby="edit-title">
+            <section class="card" aria-labelledby="edit-title" ref={editRef}>
               <h3 id="edit-title">{t('policy.edit')}</h3>
               <PolicyForm p={p} onChange={() => setDirty(true)} onCancel={() => { setEdit(false); setDirty(false); }}
                 onSaved={(np) => { app.set({ policy: np }); setEdit(false); setDirty(false); setSim(null); setMsg({ kind: 'warn', text: t('policy.saved') }); refreshPolicy(); }} />

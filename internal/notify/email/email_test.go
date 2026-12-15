@@ -68,6 +68,8 @@ type fakeSMTP struct {
 	cert     tls.Certificate
 	implicit bool
 	startTLS bool // offer STARTTLS (plain mode)
+	// rejectAuth: answer AUTH with 535 (u18 K3). Set it with mu locked.
+	rejectAuth bool
 
 	mu    sync.Mutex
 	auth  string
@@ -142,7 +144,12 @@ func (f *fakeSMTP) serve(c net.Conn) {
 		case strings.HasPrefix(up, "AUTH PLAIN"):
 			f.mu.Lock()
 			f.auth = strings.TrimSpace(line[len("AUTH PLAIN"):])
+			reject := f.rejectAuth
 			f.mu.Unlock()
+			if reject {
+				w("535 5.7.8 authentication failed")
+				continue
+			}
 			w("235 ok")
 		case strings.HasPrefix(up, "MAIL FROM:"):
 			f.mu.Lock()

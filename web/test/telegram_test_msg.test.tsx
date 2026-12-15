@@ -76,3 +76,21 @@ describe('Telegram test message without token or chat', () => {
     expect(t('notify.test.telegram.nochat')).toContain('eşleştirin');
   });
 });
+
+// Usability test u18, H4: the message said that "Pair a chat" is below,
+// but the button is above the test button and its message.
+describe('Telegram test message: place of "Pair a chat" (u18 H4)', () => {
+  for (const l of ['en', 'tr'] as const) {
+    it('says above, and the button is above the message (' + l + ')', async () => {
+      setLang(l);
+      await pressTest(list({ secret: { id: 'telegram.token', set: true, hint: 'wxyZ' } }));
+      const alert = root.querySelector('[role=alert]') as HTMLElement;
+      expect(alert.textContent).toBe(t('notify.test.telegram.nochat'));
+      const pair = [...root.querySelectorAll('button')].find((x) => x.textContent?.trim() === t('notify.telegram.pair.button'));
+      expect(pair).toBeTruthy();
+      expect(pair!.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(alert.textContent).toContain(l === 'tr' ? 'yukarıda' : 'above');
+      expect(alert.textContent).not.toContain(l === 'tr' ? 'aşağıda' : 'below');
+    });
+  }
+});

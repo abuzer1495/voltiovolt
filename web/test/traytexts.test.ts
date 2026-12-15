@@ -25,6 +25,7 @@ describe('tray texts', () => {
       quit: 'Quit',
       cancel: 'Cancel',
       still_monitoring: 'VoltioVolt continues to monitor the UPS in the tray.',
+      still_monitoring_minimised: 'VoltioVolt continues to monitor the UPS. The window is minimised: open it again from the taskbar.',
       quit_confirm: 'If you quit, VoltioVolt stops the monitoring and the automatic shutdown.',
     });
     setLang('tr');
@@ -32,6 +33,7 @@ describe('tray texts', () => {
       quit: 'Çık',
       cancel: 'Vazgeç',
       still_monitoring: 'VoltioVolt, UPS izlemeye tepside devam eder.',
+      still_monitoring_minimised: 'VoltioVolt, UPS izlemeye devam eder. Pencere küçültüldü: görev çubuğundan yeniden açın.',
       quit_confirm: 'Çıkarsanız VoltioVolt izlemeyi ve otomatik kapatmayı durdurur.',
     });
     setLang('en');

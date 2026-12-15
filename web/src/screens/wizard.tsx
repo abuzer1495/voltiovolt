@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, errorCode, type PolicyInfo, type SimResult, type StatusPush } from '../api';
 import { Confirm, errText } from '../components';
 import { useModal } from '../dialog';
-import { DASH, time } from '../format';
+import { time } from '../format';
 import { HELP_LINKS, HelpLine } from '../help';
 import { t } from '../i18n';
 import { canActivate, FIELDS } from '../policyform';
@@ -14,6 +14,7 @@ import { createStore, useStore } from '../store';
 import { ModeView, Values, liveValues, modeOf } from './dashboard';
 import { BatteryDateField } from './battery';
 import { Ports } from './device';
+import { policyValueText } from './policy';
 import { Login, SetPin } from './pin';
 import { ModeChoice } from './simple';
 import { LanguageChoice } from './general';
@@ -111,6 +112,27 @@ export function FirstStartPrompt({ onStart, onLater }: { onStart: () => void; on
   );
 }
 
+/**
+ * SimSummary is the Simulation result of the wizard: one sentence with the
+ * count of the scenarios, the note that nothing was shut down, and one line
+ * for each scenario (usability test u18, K2: the step showed only the word
+ * "passed").
+ */
+function SimSummary({ sim }: { sim: SimResult }) {
+  const n = sim.scenarios?.length ?? 0;
+  const passed = (sim.scenarios ?? []).filter((x) => x.pass).length;
+  return (
+    <div class={'wizard-sim msg ' + (sim.passed ? 'msg-ok' : 'msg-error')} role={sim.passed ? 'status' : 'alert'}>
+      <p>{t(sim.passed ? 'wizard.sim.passed' : 'wizard.sim.failed', { passed, n })}</p>
+      {n > 0 ? (
+        <ul class="small">
+          {sim.scenarios.map((x) => <li>{t('wizard.sim.row', { name: t('sim.s.' + x.name), result: t(x.pass ? 'sim.passed' : 'sim.failed') })}</li>)}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function PolicyStep({ elevated, onActivated }: { elevated: boolean; onActivated: () => void }) {
   const s = useStore(app);
   const p = s.policy;
@@ -159,17 +181,18 @@ function PolicyStep({ elevated, onActivated }: { elevated: boolean; onActivated:
           {FIELDS.map((f) => (
             <div>
               <dt>{t('policy.f.' + f.key)}</dt>
-              <dd>{settings[f.key] === true ? t('common.on') : settings[f.key] === false ? t('common.off') : String(settings[f.key] ?? DASH)}</dd>
+              <dd>{policyValueText(f, settings[f.key])}</dd>
             </div>
           ))}
         </dl>
       )}
+      <p class="small">{t('wizard.policy.later')}</p>
       {!elevated ? <p class="note">{t('locked.need')}</p> : null}
       <div class="row">
         <button type="button" disabled={!elevated || busy} onClick={() => void simulate()}>{t('policy.simulate')}</button>
         <button type="button" class="primary" disabled={!canActivate(info, elevated) || busy} onClick={() => setAsk(true)}>{t('policy.activate')}</button>
       </div>
-      {sim ? <p role="status">{t(sim.passed ? 'sim.passed' : 'sim.failed')}</p> : null}
+      {sim ? <SimSummary sim={sim} /> : null}
       {(sim?.os_shutdown && !sim.os_shutdown.pass) || (info?.os_shutdown && !info.os_shutdown.pass) ? (
         <p role="alert" class="msg msg-error">{t('sim.os_shutdown.error')}</p>
       ) : null}
@@ -355,6 +378,19 @@ export function valuesLoading(st: StatusPush | null, waitOver: boolean): boolean
   return !st || modeOf(st) === 'unknown' || (st.device?.state === 'connected' && !st.ups?.comm_lost);
 }
 
+/** typedPinForm is the form of the PIN step when a PIN field has text. */
+export function typedPinForm(root: HTMLElement | null): HTMLFormElement | null {
+  const form = root?.querySelector<HTMLFormElement>('section.pin form') ?? null;
+  if (!form) return null;
+  return [...form.querySelectorAll('input')].some((i) => i.value !== '') ? form : null;
+}
+
+/** submitForm sends the submit event of form (the same as its button). */
+function submitForm(form: HTMLFormElement): void {
+  if (typeof form.requestSubmit === 'function') form.requestSubmit();
+  else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+}
+
 export function Wizard({ first = false, portable = false, startAt, onDone }: { first?: boolean; portable?: boolean; startAt?: Step; onDone?: () => void }) {
   const s = useStore(app);
   const uiMode = useStore(ui).mode;
@@ -416,9 +452,16 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
       if (!modem) return;
       setRes((r) => ({ ...r, modem: modem as 'yes' | 'no' }));
     }
-    if (step === 'pin' && !pinOptional && !s.auth?.pin_set) return;
-    if (step === 'pin' && pinOptional && !s.auth?.pin_set) {
-      skip();
+    if (step === 'pin' && !s.auth?.pin_set) {
+      // Usability test u18, H2: a typed PIN is saved with Next, as with
+      // "Set PIN". The PIN checks and their messages are the same. Only
+      // empty PIN fields skip the step (portable mode).
+      const form = typedPinForm(overlay.current);
+      if (form) {
+        submitForm(form);
+        return;
+      }
+      if (pinOptional) skip();
       return;
     }
     next();
@@ -467,6 +510,7 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
               setRes((r) => ({ ...r, port: n }));
             }, () => undefined);
           }} />
+          <p class="small">{t('wizard.port.sim')}</p>
           <div class="row">
             <button type="button" disabled={!elevated} onClick={() => {
               void api.setDeviceSettings({ 'device.transport': 'demo' }).then(() => {
@@ -487,7 +531,7 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
 
       {step === 'scan' ? (
         <>
-          <p class="intro">{t('wizard.scan.intro')}</p>
+          <HelpLine text={t('wizard.scan.intro')} more={t('device.scan.explain') + ' ' + t('device.scan.why')} />
           <Ports part="scan" elevated={elevated} onUsed={() => undefined} />
         </>
       ) : null}

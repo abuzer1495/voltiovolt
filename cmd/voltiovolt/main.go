@@ -445,21 +445,47 @@ func hintNeeded(marker string) bool {
 	return true
 }
 
+// confirmAndQuit asks "Quit?" and, after "Quit", stops VoltioVolt. It
+// waits for the answer: the Show call of a Wails dialog does not wait for
+// the click (usability test u18, H1: "Quit" in File > Exit did not quit).
+// Call it outside the UI thread, because it waits.
 func confirmAndQuit(app *application.App, tx gui.TrayTexts, stop func()) {
 	q := dialogTexts(tx)
-	ok := false
-	d := app.Dialog.Question()
-	d.SetTitle("VoltioVolt")
-	d.SetMessage(q.QuitConfirm)
-	yes := d.AddButton(q.Quit)
-	no := d.AddButton(q.Cancel)
-	yes.OnClick(func() { ok = true })
-	d.SetDefaultButton(no)
-	d.SetCancelButton(no)
-	d.Show()
+	ok := askQuit(func(onQuit, onCancel func()) {
+		d := app.Dialog.Question()
+		d.SetTitle("VoltioVolt")
+		d.SetMessage(q.QuitConfirm)
+		d.AddButton(q.Quit).OnClick(onQuit)
+		no := d.AddButton(q.Cancel).OnClick(onCancel)
+		d.SetDefaultButton(no)
+		d.SetCancelButton(no)
+		d.Show()
+	}, confirmTimeout)
 	if ok {
 		stop()
 		app.Quit()
+	}
+}
+
+// askQuit calls show with the two answers and waits for one of them. Show
+// can return before the click. It returns true only for "Quit". No answer
+// before the timeout is "Cancel".
+func askQuit(show func(onQuit, onCancel func()), timeout time.Duration) bool {
+	res := make(chan bool, 1)
+	answer := func(v bool) func() {
+		return func() {
+			select {
+			case res <- v:
+			default:
+			}
+		}
+	}
+	show(answer(true), answer(false))
+	select {
+	case v := <-res:
+		return v
+	case <-time.After(timeout):
+		return false
 	}
 }
 

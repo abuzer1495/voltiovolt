@@ -244,7 +244,7 @@ export function Ports({ elevated, onUsed, fromDemo = false, fromTest = false, pa
   return (
     <section class="card" aria-labelledby="ports-title">
       <h3 id="ports-title">{t('device.ports')}</h3>
-      <HelpLine text={t('help.serial')} more={t('device.busy.help') + ' ' + t('help.serial.more')} />
+      <HelpLine text={t('help.serial')} more={t('help.serial.more') + ' ' + t('help.serial.busy')} />
       {!elevated ? <p class="note">{t('locked.need')}</p> : null}
       {ports && ports.length === 0 ? <p>{t('device.ports.none')}</p> : null}
       {ports && ports.length > 0 ? (
@@ -291,6 +291,7 @@ export function Ports({ elevated, onUsed, fromDemo = false, fromTest = false, pa
             <span aria-hidden="true" class="banner-icon">⚠</span>
             <span>{t('device.scan.warning')}</span>
           </div>
+          {part === 'scan' ? null : <HelpLine text={t('device.scan.explain')} more={t('device.scan.why')} />}
           <form class="form" onSubmit={(e) => void scan(e)}>
             <label for="scan-text">{t('device.scan.label', { text: SCAN_TEXT })}</label>
             <input id="scan-text" disabled={!elevated} value={text} autoComplete="off" onInput={(e) => setText((e.target as HTMLInputElement).value)} />

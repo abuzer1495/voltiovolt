@@ -184,3 +184,16 @@ func TestTrayTextsWithDefaults(t *testing.T) {
 		t.Fatalf("%+v", tr)
 	}
 }
+
+// TestTrayTextsMinimisedDefault: the hint of a minimised window has an
+// English default and keeps the text of the front end (usability test
+// u18, K16).
+func TestTrayTextsMinimisedDefault(t *testing.T) {
+	if !strings.Contains(DefaultTrayTexts.StillMonitoringMinimised, "taskbar") {
+		t.Fatal(DefaultTrayTexts.StillMonitoringMinimised)
+	}
+	tr := TrayTexts{StillMonitoringMinimised: "VoltioVolt, UPS izlemeye devam eder."}.WithDefaults()
+	if tr.StillMonitoringMinimised != "VoltioVolt, UPS izlemeye devam eder." || tr.StillMonitoring != DefaultTrayTexts.StillMonitoring {
+		t.Fatalf("%+v", tr)
+	}
+}

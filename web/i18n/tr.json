@@ -631,6 +631,7 @@
   "tray.quitConfirm": "Çıkarsanız VoltioVolt izlemeyi ve otomatik kapatmayı durdurur.",
   "tray.runtime": "kalan süre {minutes} dk",
   "tray.stillMonitoring": "VoltioVolt, UPS izlemeye tepside devam eder.",
+  "tray.stillMonitoringMinimised": "VoltioVolt, UPS izlemeye devam eder. Pencere küçültüldü: görev çubuğundan yeniden açın.",
   "trigger.charge_below_percent": "doluluk sınırın altında",
   "trigger.comm_lost_on_battery_seconds": "aküdeyken iletişim kesildi",
   "trigger.low_battery_flag": "UPS'in akü düşük sinyali",

@@ -308,7 +308,7 @@
   "err.vault_locked": "Kasa kilitli. VLT Yedek Politikayı kullanıyor; politikayı şimdi değiştiremezsiniz.",
   "err.vault_unavailable": "Kasa kullanılamıyor.",
   "event.active": "etkin",
-  "event.cleared": "temizlendi",
+  "event.cleared": "sona erdi",
   "event.demo": "demo",
   "event.none": "Olay yok.",
   "event.severity": "Önem",

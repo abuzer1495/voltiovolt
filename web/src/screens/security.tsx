@@ -38,6 +38,16 @@ export function keyModeText(mode: string): string {
   return has(k) ? t(k) : mode;
 }
 
+/** VaultTech is the reason and the key mode of the Vault. */
+function VaultTech({ v }: { v: NonNullable<SystemStatus['vault']> }) {
+  return (
+    <>
+      <p>{t('vault.reason', { reason: vaultReason(v.reason) })}</p>
+      {v.key_mode ? <p title={v.key_mode}>{t('vault.keymode', { mode: keyModeText(v.key_mode) })}</p> : null}
+    </>
+  );
+}
+
 export function VaultView({ st }: { st: SystemStatus | null }) {
   const v = st?.vault;
   return (
@@ -50,13 +60,25 @@ export function VaultView({ st }: { st: SystemStatus | null }) {
           <p>
             <Badge kind={VAULT_KIND[v.state] ?? 'info'} icon={v.state === 'available' ? '✓' : '⚠'} text={t('vault.state.' + v.state)} />
           </p>
-          <p>{t('vault.reason', { reason: vaultReason(v.reason) })}</p>
-          {v.key_mode ? <p title={v.key_mode}>{t('vault.keymode', { mode: keyModeText(v.key_mode) })}</p> : null}
           {v.state === 'reduced protection' ? (
-            <p class="banner banner-warn" role="note">
-              <span aria-hidden="true">⚠</span> {t('vault.reduced')}
-            </p>
-          ) : null}
+            // SEC-005: the "reduced protection" notice. Usability test u18,
+            // K10: first the fact in plain words and what the user can do;
+            // the technical text (TPM2, key mode, SEC-005) is in the details.
+            <>
+              <div class="banner banner-warn" role="note">
+                <span aria-hidden="true">⚠</span>
+                <div>
+                  <p>{t('vault.reduced.plain')}</p>
+                  <p>{t('vault.reduced.todo')}</p>
+                </div>
+              </div>
+              <details class="vault-details">
+                <summary>{t('vault.reduced.details')}</summary>
+                <VaultTech v={v} />
+                <p>{t(vaultReasonSlug(v.reason ?? '') === 'fileNoSecretService' ? 'vault.reduced.file' : 'vault.reduced')}</p>
+              </details>
+            </>
+          ) : <VaultTech v={v} />}
         </>
       )}
     </section>

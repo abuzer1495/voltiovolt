@@ -244,7 +244,7 @@ export function Ports({ elevated, onUsed, fromDemo = false, fromTest = false, pa
   return (
     <section class="card" aria-labelledby="ports-title">
       <h3 id="ports-title">{t('device.ports')}</h3>
-      <HelpLine text={t('help.serial')} more={t('device.busy.help') + ' ' + t('help.serial.more')} />
+      <HelpLine text={t('help.serial')} more={t('help.serial.more') + ' ' + t('help.serial.busy')} />
       {!elevated ? <p class="note">{t('locked.need')}</p> : null}
       {ports && ports.length === 0 ? <p>{t('device.ports.none')}</p> : null}
       {ports && ports.length > 0 ? (

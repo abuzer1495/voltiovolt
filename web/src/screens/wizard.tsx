@@ -489,6 +489,7 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
               setRes((r) => ({ ...r, port: n }));
             }, () => undefined);
           }} />
+          <p class="small">{t('wizard.port.sim')}</p>
           <div class="row">
             <button type="button" disabled={!elevated} onClick={() => {
               void api.setDeviceSettings({ 'device.transport': 'demo' }).then(() => {

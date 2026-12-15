@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, errorCode, type PolicyInfo, type SimResult, type StatusPush } from '../api';
 import { Confirm, errText } from '../components';
 import { useModal } from '../dialog';
+import { time } from '../format';
 import { HELP_LINKS, HelpLine } from '../help';
 import { t } from '../i18n';
 import { canActivate, FIELDS } from '../policyform';
@@ -255,7 +256,7 @@ function TelegramStep({ elevated, onSaved }: { elevated: boolean; onSaved?: () =
       <p>{t('notify.telegram.steps')}</p>
       <HelpLine text={t('help.telegram.pair')} more={t('help.telegram.pair.more')} />
       <button type="button" disabled={!elevated} onClick={() => void pair()}>{t('notify.telegram.pair.button')}</button>
-      {active && code ? <p role="status" class="banner banner-info">{t('notify.telegram.code', { code, until: expires })}</p> : null}
+      {active && code ? <p role="status" class="banner banner-info">{t('notify.telegram.code', { code, until: time(expires) })}</p> : null}
       {msg ? <p role={msg.kind === 'error' ? 'alert' : 'status'} class={'msg msg-' + msg.kind}>{msg.text}</p> : null}
     </section>
   );

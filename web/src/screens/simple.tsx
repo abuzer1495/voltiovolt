@@ -7,7 +7,7 @@ import { CommLostHelp } from '../commhelp';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Countdown, PolicyInfo, StatusPush, VltEvent } from '../api';
 import { DASH, num, time, value } from '../format';
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 import { modeLocked, setMode, ui, type UIMode } from '../mode';
 import { reveal } from '../reveal';
 import { app } from '../state';
@@ -36,6 +36,17 @@ export interface HealthInfo {
 export const LOAD_ATTENTION = 90;
 export const LOAD_PROBLEM = 100;
 export const TEMP_ATTENTION = 45;
+/**
+ * INPUT_LOW and INPUT_HIGH: the mains voltage is low or high when it is
+ * less than 85 % or more than 115 % of the output voltage of the UPS on
+ * mains power. The UPS then corrects the voltage (usability test u18,
+ * K19: 180 V input showed "Everything is fine"). The output voltage is
+ * the reference, so the rule is the same for 230 V and 120 V countries.
+ */
+export const INPUT_LOW = 0.85;
+export const INPUT_HIGH = 1.15;
+/** MAINS_BACK_MS is how long the card tells that the mains power is back. */
+export const MAINS_BACK_MS = 10 * 60_000;
 
 /**
  * health is the state of the large status card.
@@ -78,6 +89,12 @@ export function health(s: StatusPush | null, cd: Countdown | null): HealthInfo {
   if (load !== undefined && load >= LOAD_ATTENTION && load < LOAD_PROBLEM && !active.has('OVERLOAD')) attention.push({ key: 'health.load_high', vars: { n: num(load, 0) } });
   if (temp !== undefined && temp >= TEMP_ATTENTION && !active.has('OVER_TEMPERATURE')) attention.push({ key: 'health.temp_high', vars: { n: num(temp, 0) } });
   if (active.has('RUNTIME_LOW')) attention.push({ key: 'health.runtime_low' });
+  const vin = m['input.voltage']?.value;
+  const vout = m['output.voltage']?.value;
+  if (!s.ups?.on_battery && !active.has('ON_BATTERY') && !active.has('AVR_ACTIVE') && vin !== undefined && vout !== undefined && vout > 0 && vin > 0) {
+    if (vin < vout * INPUT_LOW) attention.push({ key: 'health.input_low', vars: { n: num(vin, 0) } });
+    else if (vin > vout * INPUT_HIGH) attention.push({ key: 'health.input_high', vars: { n: num(vin, 0) } });
+  }
   if (problem.length) return { level: 'problem', reasons: [...problem, ...attention] };
   if (attention.length) return { level: 'attention', reasons: attention };
   return { level: 'good', reasons: [{ key: 'health.good.sentence' }] };
@@ -107,6 +124,30 @@ export function healthAdvice(reasons: HealthReason[]): string[] {
 
 const HEALTH_ICON: Record<Health, string> = { good: '✓', attention: '⚠', problem: '⛔' };
 const HEALTH_KIND: Record<Health, string> = { good: 'ok', attention: 'warn', problem: 'crit' };
+
+/**
+ * mainsBack is the end of the last power failure when it is less than
+ * MAINS_BACK_MS ago: the time of the ONLINE Event and the length of the
+ * failure (from the ON_BATTERY Event before it). Usability test u18, K19:
+ * the card went back to "Good" without a word about the failure.
+ */
+export function mainsBack(events: VltEvent[], onBattery: boolean, now: number): { at: string; seconds: number } | null {
+  if (onBattery) return null;
+  const list = [...events].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
+  const i = list.findIndex((e) => e.type === 'ONLINE' || e.type === 'ON_BATTERY');
+  if (i < 0 || list[i].type !== 'ONLINE') return null;
+  const end = Date.parse(list[i].ts);
+  if (Number.isNaN(end) || now - end > MAINS_BACK_MS || now < end - 60_000) return null;
+  const start = list.slice(i + 1).find((e) => e.type === 'ON_BATTERY' && e.data?.active !== false);
+  if (!start) return null;
+  const seconds = Math.max(0, Math.round((end - Date.parse(start.ts)) / 1000));
+  return Number.isFinite(seconds) ? { at: list[i].ts, seconds } : null;
+}
+
+/** durationText is a short length: "10 s" or "3 minutes". */
+export function durationText(seconds: number): string {
+  return seconds < 60 ? seconds + ' ' + t('unit.s') : tn('unit.n.minutes', Math.round(seconds / 60));
+}
 
 /** plainEvent is one Event in plain language, for example "Power failure". */
 export function plainEvent(e: VltEvent): string {
@@ -197,6 +238,7 @@ export function Simple() {
   const m = liveValues(s.status);
   const charge = m['battery.charge'] ?? m['battery.charge_estimate'];
   const auto = s.status ? !!s.status.policy_active : !!s.policy?.active;
+  const back = mainsBack(s.events, !!s.status?.ups?.on_battery, Date.now());
   return (
     <div class="screen simple">
       <h2 class="sr-only">{t('mode.ui.simple')}</h2>
@@ -215,6 +257,7 @@ export function Simple() {
           ))}
           {s.status && h.reasons.some((r) => r.key === 'health.comm_lost') ? <CommLostHelp s={s.status} simple /> : null}
         </div>
+        {back ? <p class="status-note small">{t('health.mains_back', { time: time(back.at), duration: durationText(back.seconds) })}</p> : null}
       </section>
       <section class="tiles" aria-label={t('dash.values')}>
         <Tile label={t('dash.battery_charge')} text={value(charge, 0)} />

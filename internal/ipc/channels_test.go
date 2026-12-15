@@ -247,3 +247,26 @@ func TestTelegramOnNeedsToken(t *testing.T) {
 		t.Fatalf("on with token: %v", err)
 	}
 }
+
+// TestSendFailedCode: a failed test message gives the code of its safe
+// reason (usability test u18, K3).
+func TestSendFailedCode(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		want string
+	}{
+		{&email.SendError{Reason: email.ReasonHost, Err: errors.New("email: x")}, wire.CodeSendHost},
+		{&email.SendError{Reason: email.ReasonConnect, Err: errors.New("email: x")}, wire.CodeSendConnect},
+		{&email.SendError{Reason: email.ReasonTimeout, Err: errors.New("email: x")}, wire.CodeSendTimeout},
+		{&email.SendError{Reason: email.ReasonTLS, Err: errors.New("email: x")}, wire.CodeSendTLS},
+		{&email.SendError{Reason: email.ReasonAuth, Err: errors.New("email: x")}, wire.CodeSendAuth},
+		{&email.SendError{Reason: email.ReasonPassword, Err: errors.New("email: x")}, wire.CodeSendPassword},
+		{&email.SendError{Err: errors.New("email: EOF")}, wire.CodeSendFailed},
+		{context.DeadlineExceeded, wire.CodeSendTimeout},
+		{errors.New("dial tcp: connection refused"), wire.CodeSendFailed},
+	} {
+		if got := testError(c.err).Code; got != c.want {
+			t.Errorf("%v: %q, want %q", c.err, got, c.want)
+		}
+	}
+}

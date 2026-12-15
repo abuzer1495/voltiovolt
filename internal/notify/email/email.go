@@ -25,6 +25,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -34,6 +35,8 @@ import (
 	"mime/quotedprintable"
 	"net"
 	"net/smtp"
+	"net/textproto"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -80,6 +83,70 @@ var Gmail = Preset{Name: "gmail", Server: "smtp.gmail.com", Port: 465, Security:
 
 // ErrNotConfigured: the server, the sender or the receivers are not set.
 var ErrNotConfigured = errors.New("email: the SMTP Settings are not complete")
+
+// Reasons of a failed send (usability test u18, K3: the test message
+// failed without a reason). A reason is a safe category for the user. It
+// has no server name, user name, address or password.
+const (
+	ReasonHost     = "host"     // the server name was not found (DNS)
+	ReasonConnect  = "connect"  // no connection to the server port
+	ReasonTimeout  = "timeout"  // the server did not answer in time
+	ReasonTLS      = "tls"      // the secure connection failed
+	ReasonAuth     = "auth"     // the server refused the user name or the password
+	ReasonPassword = "password" // the SMTP password is not in the Vault
+)
+
+// SendError is a failed send with a safe Reason (empty: unknown). Err is
+// the scrubbed error text (redact.Scrub), the same as before.
+type SendError struct {
+	Reason string
+	Err    error
+}
+
+func (e *SendError) Error() string { return e.Err.Error() }
+func (e *SendError) Unwrap() error { return e.Err }
+
+// reasonError marks an error of send with its reason.
+type reasonError struct {
+	reason string
+	err    error
+}
+
+func (e *reasonError) Error() string { return e.err.Error() }
+func (e *reasonError) Unwrap() error { return e.err }
+
+// reasonOf gives the safe reason of a send error, or "".
+func reasonOf(err error) string {
+	var re *reasonError
+	if errors.As(err, &re) {
+		return re.reason
+	}
+	var ne net.Error
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, os.ErrDeadlineExceeded) || (errors.As(err, &ne) && ne.Timeout()) {
+		return ReasonTimeout
+	}
+	var dns *net.DNSError
+	if errors.As(err, &dns) {
+		return ReasonHost
+	}
+	var (
+		cv *tls.CertificateVerificationError
+		rh tls.RecordHeaderError
+		al tls.AlertError
+		ua x509.UnknownAuthorityError
+		hn x509.HostnameError
+		ci x509.CertificateInvalidError
+	)
+	if errors.Is(err, ErrNoStartTLS) || errors.As(err, &cv) || errors.As(err, &rh) || errors.As(err, &al) ||
+		errors.As(err, &ua) || errors.As(err, &hn) || errors.As(err, &ci) {
+		return ReasonTLS
+	}
+	var op *net.OpError
+	if errors.As(err, &op) && op.Op == "dial" {
+		return ReasonConnect
+	}
+	return ""
+}
 
 // ErrNoStartTLS: the server does not offer STARTTLS.
 var ErrNoStartTLS = errors.New("email: the server does not offer STARTTLS; nothing is sent")
@@ -197,7 +264,7 @@ func (m *Mailer) Send(ctx context.Context, n notify.Notification) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return fmt.Errorf("email: %s", redact.Scrub(err.Error()))
+		return &SendError{Reason: reasonOf(err), Err: fmt.Errorf("email: %s", redact.Scrub(err.Error()))}
 	}
 	return nil
 }
@@ -237,18 +304,23 @@ func (m *Mailer) send(ctx context.Context, s Settings, msg []byte) error {
 			return ErrNoStartTLS
 		}
 		if err := c.StartTLS(m.tlsConfig(s.Server)); err != nil {
-			return fmt.Errorf("STARTTLS failed; nothing is sent: %w", err)
+			return &reasonError{reason: ReasonTLS, err: fmt.Errorf("STARTTLS failed; nothing is sent: %w", err)}
 		}
 	}
 	if st, ok := c.TLSConnectionState(); !ok || !st.HandshakeComplete {
-		return errors.New("no TLS connection; nothing is sent")
+		return &reasonError{reason: ReasonTLS, err: errors.New("no TLS connection; nothing is sent")}
 	}
 	if s.User != "" {
 		err := m.cfg.Secrets.Use(ctx, SecretID, func(pw []byte) error {
 			return c.Auth(smtp.PlainAuth("", s.User, string(pw), s.Server))
 		})
 		if errors.Is(err, vault.ErrNotFound) {
-			return errors.New("the SMTP password is not set")
+			return &reasonError{reason: ReasonPassword, err: errors.New("the SMTP password is not set")}
+		}
+		var te *textproto.Error
+		if errors.As(err, &te) {
+			// The server answered the AUTH command with an error code.
+			return &reasonError{reason: ReasonAuth, err: fmt.Errorf("authentication: %w", err)}
 		}
 		if err != nil {
 			return fmt.Errorf("authentication: %w", err)

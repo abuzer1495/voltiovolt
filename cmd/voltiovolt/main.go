@@ -317,7 +317,7 @@ func run(dir string, opt demoOpts) error {
 		MinHeight: gui.MinWindowHeight,
 		URL:       "/",
 	})
-	var hinted sync.Once
+	var hinted, hintedMin sync.Once
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		e.Cancel()
 		if closeAction(trayHost()) == closeMinimise {
@@ -326,6 +326,11 @@ func run(dir string, opt demoOpts) error {
 			// is no tray icon. Minimise it, so that the taskbar or
 			// Alt+Tab can restore it (usability test u13, finding 14).
 			win.Minimise()
+			// Usability test u18, K16: tell one time that the monitoring
+			// continues and where the window is.
+			hintedMin.Do(func() {
+				showHintOnce(app, filepath.Join(dir, minimiseHintMarker), dialogTexts(m.TrayTexts()).StillMonitoringMinimised)
+			})
 			return
 		}
 		win.Hide()
@@ -405,37 +410,82 @@ const (
 
 // quitDialogTexts are the texts of the native dialogs in the current
 // language, with the English texts of VLT-IS-008 as the defaults.
-type quitDialogTexts struct{ StillMonitoring, QuitConfirm, Quit, Cancel string }
+type quitDialogTexts struct{ StillMonitoring, StillMonitoringMinimised, QuitConfirm, Quit, Cancel string }
 
 func dialogTexts(tx gui.TrayTexts) quitDialogTexts {
 	tx = tx.WithDefaults()
-	return quitDialogTexts{StillMonitoring: tx.StillMonitoring, QuitConfirm: tx.QuitConfirm, Quit: tx.Quit, Cancel: tx.Cancel}
+	return quitDialogTexts{StillMonitoring: tx.StillMonitoring, StillMonitoringMinimised: tx.StillMonitoringMinimised,
+		QuitConfirm: tx.QuitConfirm, Quit: tx.Quit, Cancel: tx.Cancel}
 }
 
 func showStillMonitoring(app *application.App, dir string, tx gui.TrayTexts) {
-	marker := filepath.Join(dir, ".tray-hint-shown")
-	if _, err := os.Stat(marker); err == nil {
-		return
-	}
-	_ = os.WriteFile(marker, []byte("1\n"), 0o600)
-	app.Dialog.Info().SetTitle("VoltioVolt").SetMessage(dialogTexts(tx).StillMonitoring).Show()
+	showHintOnce(app, filepath.Join(dir, ".tray-hint-shown"), dialogTexts(tx).StillMonitoring)
 }
 
+// minimiseHintMarker is the file of the data folder that records that the
+// hint of a minimised window was shown (one time for a data folder).
+const minimiseHintMarker = ".minimise-hint-shown"
+
+// showHintOnce shows the information dialog msg when the file marker does
+// not exist, and writes the marker.
+func showHintOnce(app *application.App, marker, msg string) {
+	if !hintNeeded(marker) {
+		return
+	}
+	app.Dialog.Info().SetTitle("VoltioVolt").SetMessage(msg).Show()
+}
+
+// hintNeeded reports whether the hint of marker was not shown yet, and
+// records it as shown.
+func hintNeeded(marker string) bool {
+	if _, err := os.Stat(marker); err == nil {
+		return false
+	}
+	_ = os.WriteFile(marker, []byte("1\n"), 0o600)
+	return true
+}
+
+// confirmAndQuit asks "Quit?" and, after "Quit", stops VoltioVolt. It
+// waits for the answer: the Show call of a Wails dialog does not wait for
+// the click (usability test u18, H1: "Quit" in File > Exit did not quit).
+// Call it outside the UI thread, because it waits.
 func confirmAndQuit(app *application.App, tx gui.TrayTexts, stop func()) {
 	q := dialogTexts(tx)
-	ok := false
-	d := app.Dialog.Question()
-	d.SetTitle("VoltioVolt")
-	d.SetMessage(q.QuitConfirm)
-	yes := d.AddButton(q.Quit)
-	no := d.AddButton(q.Cancel)
-	yes.OnClick(func() { ok = true })
-	d.SetDefaultButton(no)
-	d.SetCancelButton(no)
-	d.Show()
+	ok := askQuit(func(onQuit, onCancel func()) {
+		d := app.Dialog.Question()
+		d.SetTitle("VoltioVolt")
+		d.SetMessage(q.QuitConfirm)
+		d.AddButton(q.Quit).OnClick(onQuit)
+		no := d.AddButton(q.Cancel).OnClick(onCancel)
+		d.SetDefaultButton(no)
+		d.SetCancelButton(no)
+		d.Show()
+	}, confirmTimeout)
 	if ok {
 		stop()
 		app.Quit()
+	}
+}
+
+// askQuit calls show with the two answers and waits for one of them. Show
+// can return before the click. It returns true only for "Quit". No answer
+// before the timeout is "Cancel".
+func askQuit(show func(onQuit, onCancel func()), timeout time.Duration) bool {
+	res := make(chan bool, 1)
+	answer := func(v bool) func() {
+		return func() {
+			select {
+			case res <- v:
+			default:
+			}
+		}
+	}
+	show(answer(true), answer(false))
+	select {
+	case v := <-res:
+		return v
+	case <-time.After(timeout):
+		return false
 	}
 }
 

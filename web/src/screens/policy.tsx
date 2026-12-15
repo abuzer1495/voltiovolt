@@ -18,6 +18,18 @@ function show(f: Field, v: unknown): string {
   return `${v} ${f.unit ? t('unit.' + f.unit) : ''}`.trim();
 }
 
+/**
+ * policyValueText is a policy value as the user reads it: the unit of a
+ * number, the word of an action or a switch, and "Off" for a trigger with
+ * the value 0 (usability test u18, K1: the wizard showed raw values such
+ * as "300" and "on").
+ */
+export function policyValueText(f: Field, v: unknown): string {
+  if (v === undefined || v === null) return DASH;
+  if (f.key.startsWith('trigger.') && (v === 0 || v === false)) return t('common.off');
+  return show(f, v);
+}
+
 function formOf(p: PolicyInfo): Record<string, string | boolean> {
   const out: Record<string, string | boolean> = {};
   for (const f of FIELDS) {

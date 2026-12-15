@@ -291,7 +291,7 @@ export function Ports({ elevated, onUsed, fromDemo = false, fromTest = false, pa
             <span aria-hidden="true" class="banner-icon">⚠</span>
             <span>{t('device.scan.warning')}</span>
           </div>
-          <p class="small">{t('device.scan.explain')} {t('device.scan.why')}</p>
+          {part === 'scan' ? null : <HelpLine text={t('device.scan.explain')} more={t('device.scan.why')} />}
           <form class="form" onSubmit={(e) => void scan(e)}>
             <label for="scan-text">{t('device.scan.label', { text: SCAN_TEXT })}</label>
             <input id="scan-text" disabled={!elevated} value={text} autoComplete="off" onInput={(e) => setText((e.target as HTMLInputElement).value)} />

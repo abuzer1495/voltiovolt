@@ -813,7 +813,7 @@
   "wizard.step.scan": "UPS port: scan",
   "wizard.step.email2": "E-mail: account and test",
   "wizard.summary.port": "UPS port",
-  "wizard.scan.intro": "Optional: when you do not know which port the UPS uses, scan the marked ports. You can Skip this step.",
+  "wizard.scan.intro": "Optional: when you do not know the UPS port, scan the marked ports. You can Skip this step.",
   "wizard.email.next": "Enter the account and the receivers in the next step.",
   "device.ports.use.short": "Use",
   "conn.ups.connected": "Connected to the UPS ({port})",

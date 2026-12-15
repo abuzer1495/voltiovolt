@@ -487,7 +487,7 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
 
       {step === 'scan' ? (
         <>
-          <p class="intro">{t('wizard.scan.intro')}</p>
+          <HelpLine text={t('wizard.scan.intro')} more={t('device.scan.explain') + ' ' + t('device.scan.why')} />
           <Ports part="scan" elevated={elevated} onUsed={() => undefined} />
         </>
       ) : null}

@@ -813,7 +813,7 @@
   "wizard.step.scan": "UPS portu: tara",
   "wizard.step.email2": "E-posta: hesap ve test",
   "wizard.summary.port": "UPS portu",
-  "wizard.scan.intro": "İsteğe bağlı: UPS'in hangi portu kullandığını bilmiyorsanız işaretli portları tarayın. Bu adımı Atlayabilirsiniz.",
+  "wizard.scan.intro": "İsteğe bağlı: UPS'in portunu bilmiyorsanız işaretli portları tarayın. Bu adımı Atlayabilirsiniz.",
   "wizard.email.next": "Hesabı ve alıcıları sonraki adımda girin.",
   "device.ports.use.short": "Kullan",
   "conn.ups.connected": "UPS'e bağlı ({port})",

@@ -67,7 +67,7 @@ describe('Forgot PIN (VLT-IS-009 OD-40)', () => {
     expect(root.textContent).toContain('Forgot PIN');
     await click($('button.link'));
     expect(root.textContent).toContain(TEXT);
-    expect(root.textContent).toContain('Type RESET to confirm.');
+    expect(root.textContent).toContain('Type RESET to confirm (in capital letters; the text is the same in all languages).');
     await type('#forgot-reset', 'reset');
     await submit('#forgot-form');
     expect(fake.calls.filter((c) => c.method === 'ForgotPIN')).toEqual([]);

@@ -83,6 +83,28 @@ export function health(s: StatusPush | null, cd: Countdown | null): HealthInfo {
   return { level: 'good', reasons: [{ key: 'health.good.sentence' }] };
 }
 
+/**
+ * ADVICE gives the "What to do" text of a health reason (usability test
+ * u18, K5: overload and over temperature told no action).
+ */
+const ADVICE: Record<string, string> = {
+  'health.overload': 'health.advice.overload',
+  'health.load_high': 'health.advice.load_high',
+  'health.over_temp': 'health.advice.temp',
+  'health.temp_high': 'health.advice.temp',
+  'health.fault': 'health.advice.fault',
+};
+
+/** healthAdvice returns the i18n keys of the advice for the reasons, without repeats. */
+export function healthAdvice(reasons: HealthReason[]): string[] {
+  const out: string[] = [];
+  for (const r of reasons) {
+    const a = ADVICE[r.key];
+    if (a && !out.includes(a)) out.push(a);
+  }
+  return out;
+}
+
 const HEALTH_ICON: Record<Health, string> = { good: '✓', attention: '⚠', problem: '⛔' };
 const HEALTH_KIND: Record<Health, string> = { good: 'ok', attention: 'warn', problem: 'crit' };
 
@@ -188,6 +210,9 @@ export function Simple() {
               {h.reasons.slice(1).map((r) => <li>{t(r.key, r.vars)}</li>)}
             </ul>
           ) : null}
+          {healthAdvice(h.reasons).map((a) => (
+            <p class="status-advice"><strong>{t('health.advice.title')}</strong> {t(a)}</p>
+          ))}
           {s.status && h.reasons.some((r) => r.key === 'health.comm_lost') ? <CommLostHelp s={s.status} simple /> : null}
         </div>
       </section>

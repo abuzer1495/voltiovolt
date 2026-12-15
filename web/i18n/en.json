@@ -300,7 +300,7 @@
   "err.vault_locked": "The Vault is locked. VLT uses the Fallback Policy; you cannot change the policy now.",
   "err.vault_unavailable": "The Vault is not available.",
   "event.active": "active",
-  "event.cleared": "cleared",
+  "event.cleared": "ended",
   "event.demo": "demo",
   "event.none": "No Events.",
   "event.severity": "Severity",

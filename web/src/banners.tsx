@@ -42,6 +42,8 @@ export function CountdownBanner({ cd, elevated, lowBattery }: { cd: Countdown | 
  * line told "On battery"; the History screen had no banner). It tells the
  * battery charge, the runtime and what VLT does. Not shown while the UPS
  * link is lost (the values are not current).
+ * With a low battery the banner is red and tells to act now (usability
+ * test u18, K6: the low battery banner was the same yellow banner).
  */
 export function PowerBanner({ s, countdown }: { s: StatusPush | null; countdown: boolean }) {
   const ups = s?.ups;
@@ -52,12 +54,15 @@ export function PowerBanner({ s, countdown }: { s: StatusPush | null; countdown:
   const parts: string[] = [];
   if (charge !== undefined) parts.push(t('power.banner.charge', { n: num(charge, 0) }));
   if (runtime !== undefined) parts.push(t('power.banner.runtime', { n: num(runtime, 0) }));
-  const what = countdown ? '' : t(s?.policy_active ? 'power.banner.auto' : 'power.banner.manual');
+  const low = !!ups.low_battery || (ups.active ?? []).includes('LOW_BATTERY');
+  const what = countdown ? '' : low
+    ? t(s?.policy_active ? 'power.banner.low.auto' : 'power.banner.low.manual')
+    : t(s?.policy_active ? 'power.banner.auto' : 'power.banner.manual');
   return (
-    <div class="banner banner-warn power-banner" role="alert">
-      <span aria-hidden="true" class="banner-icon">⚡</span>
+    <div class={'banner power-banner ' + (low ? 'banner-crit power-banner-low' : 'banner-warn')} role="alert">
+      <span aria-hidden="true" class="banner-icon">{low ? '⚠' : '⚡'}</span>
       <div>
-        <strong>{t('power.banner.title')}</strong>
+        <strong>{t(low ? 'power.banner.low.title' : 'power.banner.title')}</strong>
         {parts.length ? <div>{parts.join(' · ')}</div> : null}
         {what ? <div>{what}</div> : null}
       </div>

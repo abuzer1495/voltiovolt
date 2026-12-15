@@ -124,6 +124,35 @@ export function ModeChoice({ name = 'ui-mode' }: { name?: string }) {
   );
 }
 
+/**
+ * openExpertScreen opens a screen of Expert mode, for example the Shutdown
+ * Policy screen. Simple mode has no elevated settings (OD-53), so the
+ * automatic shutdown and the notifications are set in Expert mode
+ * (usability test u18, K4: Simple mode had no way to them). It does not
+ * change a setting. While the GUI is locked, it does nothing and gives
+ * false.
+ */
+export async function openExpertScreen(route: 'policy' | 'notifications'): Promise<boolean> {
+  if (!(await setMode('expert'))) return false;
+  if (typeof location !== 'undefined') location.hash = '#' + route;
+  return true;
+}
+
+/** ExpertLinks are the buttons to the Expert screens of Simple mode. */
+function ExpertLinks({ auto, notify }: { auto: boolean; notify?: boolean }) {
+  const [locked, setLocked] = useState(false);
+  const open = (r: 'policy' | 'notifications') => void openExpertScreen(r).then((ok) => setLocked(!ok));
+  return (
+    <>
+      <div class="row">
+        <button type="button" onClick={() => open('policy')}>{t(auto ? 'simple.auto.change' : 'simple.auto.setup')}</button>
+        {notify ? <button type="button" onClick={() => open('notifications')}>{t('simple.notify.setup')}</button> : null}
+      </div>
+      {locked ? <p class="note" role="status">{t('locked.need')}</p> : null}
+    </>
+  );
+}
+
 function Tile({ label, text, hint }: { label: string; text: string; hint?: string }) {
   return (
     <div class="tile" title={hint}>
@@ -171,6 +200,7 @@ export function Simple() {
           <strong>{auto ? t('simple.auto.on') : t('simple.auto.off')}</strong>
           {auto ? <> {triggerSentence(s.policy)}</> : null}
         </p>
+        {!auto ? <ExpertLinks auto={auto} /> : null}
       </section>
       <section class="card" aria-labelledby="simple-chart-title">
         <h3 id="simple-chart-title">{t('simple.chart')}</h3>
@@ -193,6 +223,8 @@ export function Simple() {
           <LanguageSettings />
           <ScaleChoice id="ui-scale-simple" />
           <ModeChoice name="ui-mode-simple" />
+          <p class="small">{t('simple.expert.note')}</p>
+          <ExpertLinks auto={auto} notify />
           <button type="button" onClick={() => startWizard()}>{t('wizard.general.start')}</button>
         </section>
       ) : null}

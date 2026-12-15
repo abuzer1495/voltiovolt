@@ -301,6 +301,7 @@
   "err.vault_unavailable": "The Vault is not available.",
   "event.active": "active",
   "event.cleared": "cleared",
+  "event.ended": "ended",
   "event.demo": "demo",
   "event.none": "No Events.",
   "event.severity": "Severity",

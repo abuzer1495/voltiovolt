@@ -420,6 +420,7 @@
   "lock.screen.title": "VoltioVolt kilitli",
   "lock.screen.intro": "Ayarları değiştirmek için PIN'inizi girin. Gösterge paneli görünür kalır.",
   "lock.screen.close": "Kapat",
+  "lock.screen.hide": "Bu paneli kapat",
   "login.blocked": "Çok fazla yanlış PIN girildi. {seconds} sn sonra yeniden deneyin.",
   "login.attempts": "{n} kez daha yanlış PIN girebilirsiniz. Sonra PIN girişi 5 dakika veya daha uzun süre engellenir.",
   "login.attempts.one": "Bir yanlış PIN daha girerseniz PIN girişi 5 dakika veya daha uzun süre engellenir.",

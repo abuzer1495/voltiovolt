@@ -226,7 +226,7 @@ export function App() {
                     <h2 id="lock-screen-title">{t('lock.screen.title')}</h2>
                     <p>{t('lock.screen.intro')}</p>
                     <Login portable={portable} blockUntil={auth?.block_until} onDone={() => { setUnlock(false); refreshAuth(); }} onForgot={() => { setUnlock(false); refreshAuth(); startWizard('pin'); }} />
-                    <button type="button" onClick={() => { setUnlock(false); setLockClosed(true); }}>{t('lock.screen.close')}</button>
+                    <button type="button" onClick={() => { setUnlock(false); setLockClosed(true); }}>{t('lock.screen.hide')}</button>
                   </section>
                 ) : null}
                 {simple ? <Simple /> : <Screen />}

@@ -41,7 +41,9 @@ describe('ended Events (K18)', () => {
     expect(rows[0][2]).toBe(eventTypeText('OVER_TEMPERATURE') + ': sona erdi');
     expect(rows[0][3]).toBe('sona erdi');
     expect(rows[1][2]).toBe(eventTypeText('OVER_TEMPERATURE'));
-    expect(rows[1][3]).toBe(t('event.active'));
+    // The end in the same list ends the active row (u18 H7): it reads "ended", not "active".
+    expect(rows[1][3]).toBe(t('event.ended'));
+    expect(rows[1][3]).not.toBe(t('event.active'));
     expect(root.textContent).not.toContain('temizlendi');
   });
 });

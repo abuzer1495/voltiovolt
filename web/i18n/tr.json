@@ -309,6 +309,7 @@
   "err.vault_unavailable": "Kasa kullanılamıyor.",
   "event.active": "etkin",
   "event.cleared": "sona erdi",
+  "event.ended": "sona erdi",
   "event.demo": "demo",
   "event.none": "Olay yok.",
   "event.severity": "Önem",

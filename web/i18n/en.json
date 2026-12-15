@@ -709,6 +709,7 @@
   "wizard.notify.intro.email": "Optional: set the e-mail Channel (for example the Gmail preset). You can Skip this step.",
   "wizard.notify.intro.telegram": "Optional: set the Telegram bot token and pair a chat. You can Skip this step.",
   "wizard.policy.intro": "These are the default settings of the Shutdown Policy. Run the Simulation, then activate the policy.",
+  "wizard.policy.later": "You can change these values later on the Shutdown Policy screen (Expert mode).",
   "wizard.pin.help": "A PIN prevents other people at this computer from changing the shutdown settings.",
   "wizard.port.intro": "Select the UPS port with \"Use\". The next step can scan the ports (optional).",
   "wizard.port.selected": "Selected port: {port}",

@@ -7,7 +7,7 @@ import { Confirm, errText } from '../components';
 import { useModal } from '../dialog';
 import { time } from '../format';
 import { HELP_LINKS, HelpLine } from '../help';
-import { t } from '../i18n';
+import { t, useLang } from '../i18n';
 import { canActivate, FIELDS } from '../policyform';
 import { app, refreshAuth, refreshPolicy } from '../state';
 import { createStore, useStore } from '../store';
@@ -101,10 +101,20 @@ function Nav({
 export function FirstStartPrompt({ onStart, onLater }: { onStart: () => void; onLater: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useModal(ref);
+  useLang();
+  useEffect(() => {
+    // Usability test u18, H6: the first start showed the Expert mode
+    // (an old choice of the WebView) before the wizard. A new data folder
+    // starts in the Simple mode (OD-53).
+    void firstStartMode();
+  }, []);
   return (
     <div class="prompt-overlay" ref={ref}>
       <div class="prompt-dialog" role="dialog" aria-labelledby="wiz-prompt-title" aria-modal="true">
         <h2 id="wiz-prompt-title">{t('wizard.prompt.title')}</h2>
+        {/* Usability test u18, H6: the language choice was only in step
+            10 of 11. The user can select it before the wizard. */}
+        <LanguageChoice name="prompt-lang" />
         <div class="row">
           <button type="button" class="primary" onClick={onStart}>{t('wizard.prompt.start')}</button>
           <button type="button" onClick={onLater}>{t('wizard.prompt.later')}</button>

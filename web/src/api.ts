@@ -380,6 +380,7 @@ export const api = {
   setWizardCompleted: () => call<void>('SetWizardCompleted'),
   wizardLaterCount: () => call<number>('WizardLaterCount'),
   addWizardLater: () => call<number>('AddWizardLater'),
+  osLanguage: () => call<string>('OSLanguage'),
   events: (before: number, limit: number, includeDemo = false) => includeDemo ? call<EventsPage>('EventsPage', before, limit, true) : call<EventsPage>('Events', before, limit),
   policy: () => call<PolicyInfo>('Policy'),
   shutdownStatus: () => call<Countdown>('ShutdownStatus'),

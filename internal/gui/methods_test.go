@@ -88,6 +88,7 @@ func methodCases(secret []byte) map[string]methodCase {
 		"SetWizardCompleted":     {nil, ""},
 		"WizardLaterCount":       {nil, ""},
 		"AddWizardLater":         {nil, ""},
+		"OSLanguage":             {nil, ""},
 		"DemoPowerFail":          {nil, wire.MethodDemoPowerFail},
 	}
 }

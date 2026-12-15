@@ -145,12 +145,24 @@ function onConnected(): void {
   }, () => undefined);
 }
 
-/** loadLanguage reads ui.language. Default: the OS language if it is Turkish, else English. */
+/**
+ * loadLanguage reads ui.language. Default: the OS language if it is
+ * Turkish, else English. The OS language comes from the WebView, or else
+ * from the locale variables (usability test u18, H6: on Linux the WebView
+ * gave English with LANG=tr_TR.UTF-8).
+ */
 export function loadLanguage(): void {
   void api.settings().then((r) => {
     const s = (r.settings ?? []).find((x) => x.key === 'ui.language');
-    const v = s && !s.default && (s.value === 'tr' || s.value === 'en') ? (s.value as Lang) : osLang();
-    setLang(v);
+    if (s && !s.default && (s.value === 'tr' || s.value === 'en')) {
+      setLang(s.value as Lang);
+      return;
+    }
+    if (osLang() === 'tr') {
+      setLang('tr');
+      return;
+    }
+    void api.osLanguage().then((l) => setLang(l === 'tr' ? 'tr' : 'en'), () => setLang('en'));
   }, () => undefined);
 }
 

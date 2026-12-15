@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, errorCode, type PolicyInfo, type SimResult, type StatusPush } from '../api';
 import { Confirm, errText } from '../components';
 import { useModal } from '../dialog';
-import { DASH } from '../format';
 import { HELP_LINKS, HelpLine } from '../help';
 import { t } from '../i18n';
 import { canActivate, FIELDS } from '../policyform';
@@ -14,6 +13,7 @@ import { createStore, useStore } from '../store';
 import { ModeView, Values, liveValues, modeOf } from './dashboard';
 import { BatteryDateField } from './battery';
 import { Ports } from './device';
+import { policyValueText } from './policy';
 import { Login, SetPin } from './pin';
 import { ModeChoice } from './simple';
 import { LanguageChoice } from './general';
@@ -180,11 +180,12 @@ function PolicyStep({ elevated, onActivated }: { elevated: boolean; onActivated:
           {FIELDS.map((f) => (
             <div>
               <dt>{t('policy.f.' + f.key)}</dt>
-              <dd>{settings[f.key] === true ? t('common.on') : settings[f.key] === false ? t('common.off') : String(settings[f.key] ?? DASH)}</dd>
+              <dd>{policyValueText(f, settings[f.key])}</dd>
             </div>
           ))}
         </dl>
       )}
+      <p class="small">{t('wizard.policy.later')}</p>
       {!elevated ? <p class="note">{t('locked.need')}</p> : null}
       <div class="row">
         <button type="button" disabled={!elevated || busy} onClick={() => void simulate()}>{t('policy.simulate')}</button>

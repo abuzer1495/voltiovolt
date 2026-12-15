@@ -5,7 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, errorCode, type VltEvent } from '../api';
 import { errText } from '../components';
 import { t } from '../i18n';
-import { EventTable, eventTypeText, eventTypeTip } from './dashboard';
+import { EventTable, endedEvents, eventState, eventTypeText, eventTypeTip } from './dashboard';
 
 export const PAGE = 50;
 
@@ -25,6 +25,7 @@ export function localDay(ts: string): string {
  */
 export function filterEvents(list: VltEvent[], sev: string, type: string, from = '', to = '', text = ''): VltEvent[] {
   const q = text.trim().toLocaleLowerCase();
+  const ended = q ? endedEvents(list) : new Set<VltEvent>();
   return list.filter((e) => {
     if (sev !== '' && e.severity !== sev) return false;
     if (type !== '' && e.type !== type) return false;
@@ -34,9 +35,8 @@ export function filterEvents(list: VltEvent[], sev: string, type: string, from =
       if (to && day > to) return false;
     }
     if (q) {
-      const active = e.data?.active;
-      const hay = [eventTypeText(e.type), e.type, t('sev.' + e.severity), e.severity,
-        active === true ? t('event.active') : active === false ? t('event.cleared') : ''].join(' ').toLocaleLowerCase();
+      const state = e.data?.active === undefined ? '' : eventState(e, ended.has(e));
+      const hay = [eventTypeText(e.type), e.type, t('sev.' + e.severity), e.severity, state].join(' ').toLocaleLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -103,7 +103,7 @@ export function Events() {
       </div>
       {err ? <p role="alert" class="msg msg-error">{err}</p> : null}
       <p role="status">{t('events.count', { shown: shown.length, loaded: list.length })}</p>
-      <EventTable list={shown} caption={t('nav.events')} />
+      <EventTable list={shown} all={list} caption={t('nav.events')} />
       <button type="button" disabled={done} onClick={() => void load(next, false)}>{t(done ? 'events.end' : 'events.more')}</button>
     </div>
   );

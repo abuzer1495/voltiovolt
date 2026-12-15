@@ -307,6 +307,7 @@ describe('wizard Summary (live GUI test, finding 2)', () => {
       await click(byText(t('wizard.skip')));
     }
     expect(root.textContent).toContain(t('wizard.step.summary'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); // the channel state
     return [...root.querySelectorAll('dl.kv div')].map((d) => [d.querySelector('dt')?.textContent, d.querySelector('dd')?.textContent]);
   }
 
@@ -325,7 +326,53 @@ describe('wizard Summary (live GUI test, finding 2)', () => {
     expect(rows).toContainEqual([t('wizard.step.values'), t('wizard.summary.skipped')]);
   });
 
-  it('a saved Telegram token shows Yes; the step stays open for the pairing', async () => {
+  const tgChannel = (chats: number) => () => ({ channels: [{ name: 'telegram', enabled: true, min_severity: 'WARNING', chats }], email_presets: [] });
+  async function saveTelegramToken() {
+    app.set({ auth: { pin_set: true, elevated: true } as never, conn: { state: 'connected', since: '' } });
+    fake.handlers.SetSecret = () => undefined;
+    fake.handlers.SetChannel = () => undefined;
+    await show(<Wizard first={false} startAt="telegram" />);
+    const input = root.querySelector('#wiz-tg-token') as HTMLInputElement;
+    await act(async () => {
+      input.value = '123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await click(input.closest('form')!.querySelector('button[type="submit"]') as HTMLButtonElement);
+  }
+
+  // Usability test u18, H5: the Summary said "Yes" for Telegram with no
+  // paired chat, and for e-mail after a failed test.
+  it('a saved Telegram token without a paired chat: the Summary says that Telegram cannot send', async () => {
+    fake.handlers.Channels = tgChannel(0);
+    await saveTelegramToken();
+    const rows = await toSummary(['telegram', 'email', 'email2', 'modem', 'interface']);
+    expect(rows).toContainEqual([t('wizard.step.telegram'), t('wizard.summary.telegram.nochat')]);
+    expect(rows).not.toContainEqual([t('wizard.step.telegram'), t('wizard.summary.yes')]);
+  });
+
+  for (const [name, answer, want] of [
+    ['a failed e-mail test: the Summary says that the test message was not sent', 'fail', 'wizard.summary.email.failed'],
+    ['a sent e-mail test: the Summary says Yes', 'ok', 'wizard.summary.email.sent'],
+    ['no e-mail test: the Summary says not tested', '', 'wizard.summary.email.untested'],
+  ] as const) {
+    it(name, async () => {
+      app.set({ auth: { pin_set: true, elevated: true } as never, conn: { state: 'connected', since: '' } });
+      fake.handlers.SetChannel = () => undefined;
+      fake.handlers.ChannelTest = () => {
+        if (answer === 'fail') throw fake.goError('unavailable');
+        return undefined;
+      };
+      await show(<Wizard first={false} startAt="email2" />);
+      await click(root.querySelector('section[aria-labelledby="wiz-em2"] button[type="submit"]') as HTMLButtonElement);
+      if (answer) await click(byText(t('notify.test')));
+      const rows = await toSummary(['email2', 'modem', 'interface']);
+      expect(rows).toContainEqual([t('notify.channel.email'), t(want)]);
+    });
+  }
+
+  it('a saved Telegram token and a paired chat show Yes; the step stays open for the pairing', async () => {
+    fake.handlers.Channels = tgChannel(1);
     app.set({ auth: { pin_set: true, elevated: true } as never, conn: { state: 'connected', since: '' } });
     fake.handlers.SetSecret = () => undefined;
     fake.handlers.SetChannel = () => undefined;

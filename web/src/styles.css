@@ -377,3 +377,9 @@ input, textarea, select, [contenteditable="true"], .selectable, .selectable *, .
 .tile-hint { margin-top: 0.25rem; }
 .comm-help ol { margin: 0.25rem 0 0.25rem 1.25rem; padding: 0; }
 .comm-help p { margin: 0.25rem 0; }
+
+/* Usability test u18, H8: a click on the chart legend does nothing (the
+   check boxes above the chart show and hide a series). */
+.uplot .u-legend .u-series th {
+  cursor: default;
+}

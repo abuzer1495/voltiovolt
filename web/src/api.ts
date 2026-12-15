@@ -225,6 +225,7 @@ export interface TrayTexts {
   lock: string;
   quit: string;
   still_monitoring?: string;
+  still_monitoring_minimised?: string;
   quit_confirm?: string;
   cancel?: string;
 }

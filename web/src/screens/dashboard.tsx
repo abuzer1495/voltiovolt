@@ -187,21 +187,65 @@ export function eventTypeTip(type: string): string | undefined {
   return has(key) ? t(key) : undefined;
 }
 
-export function EventRow({ e }: { e: VltEvent }) {
+/**
+ * eventTitle is the type text of an Event row. The end of a condition has
+ * "ended" in the title, for example "UPS too hot: ended" (usability test
+ * u18, K18: the row "INFO UPS too hot — cleared" read as if the UPS was
+ * too hot again).
+ */
+export function eventTitle(e: VltEvent): string {
+  const title = eventTypeText(e.type);
+  return e.data?.active === false ? t('plain.ended', { title }) : title;
+}
+
+/**
+ * endedEvents gives the Events of list with "active": true that a newer
+ * Event of list ends: the clear of the same type ("active": false), a new
+ * start of the same type, or ONLINE for ON_BATTERY. Usability test u18,
+ * H7: the row "Power failure: on battery" stayed "active" after the mains
+ * power came back.
+ */
+export function endedEvents(list: VltEvent[]): Set<VltEvent> {
+  const out = new Set<VltEvent>();
+  for (const e of list) {
+    if (e.data?.active !== true) continue;
+    const t0 = Date.parse(e.ts);
+    const ends = (x: VltEvent): boolean => {
+      if (x === e) return false;
+      const t1 = Date.parse(x.ts);
+      if (Number.isNaN(t0) || Number.isNaN(t1) || t1 < t0) return false;
+      if (e.type === 'ON_BATTERY' && x.type === 'ONLINE') return true;
+      if (x.type !== e.type) return false;
+      return x.data?.active === false || (x.data?.active === true && t1 > t0);
+    };
+    if (list.some(ends)) out.add(e);
+  }
+  return out;
+}
+
+/** eventState is the text of the State column of an Event row. */
+export function eventState(e: VltEvent, ended = false): string {
   const active = e.data?.active;
+  if (active === true) return ended ? t('event.ended') : t('event.active');
+  return active === false ? t('event.cleared') : DASH;
+}
+
+export function EventRow({ e, ended = false }: { e: VltEvent; ended?: boolean }) {
   return (
     <tr>
       <td>{time(e.ts)}</td>
       <td>
         <span aria-hidden="true">{sevIcon(e.severity)}</span> {t('sev.' + e.severity)}
       </td>
-      <td title={eventTypeTip(e.type)}>{eventTypeText(e.type)}{e.demo || e.data?.demo ? ' (' + t('event.demo') + ')' : ''}</td>
-      <td>{active === true ? t('event.active') : active === false ? t('event.cleared') : DASH}</td>
+      <td title={eventTypeTip(e.type)}>{eventTitle(e)}{e.demo || e.data?.demo ? ' (' + t('event.demo') + ')' : ''}</td>
+      <td>{eventState(e, ended)}</td>
     </tr>
   );
 }
 
-export function EventTable({ list, caption }: { list: VltEvent[]; caption: string }) {
+/** EventTable shows list. all (default: list) is used to find the ended Events. */
+export function EventTable({ list, caption, all }: { list: VltEvent[]; caption: string; all?: VltEvent[] }) {
+  const ended = endedEvents(all ?? list);
   return (
     <table class="table">
       <caption>{caption}</caption>
@@ -219,7 +263,7 @@ export function EventTable({ list, caption }: { list: VltEvent[]; caption: strin
             <td colSpan={4}>{t('event.none')}</td>
           </tr>
         ) : (
-          list.map((e) => <EventRow e={e} />)
+          list.map((e) => <EventRow e={e} ended={ended.has(e)} />)
         )}
       </tbody>
     </table>

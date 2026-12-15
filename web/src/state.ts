@@ -187,6 +187,7 @@ function sendTrayTexts(): void {
       lock: t('tray.lock'),
       quit: t('tray.quit'),
       still_monitoring: t('tray.stillMonitoring'),
+      still_monitoring_minimised: t('tray.stillMonitoringMinimised'),
       quit_confirm: t('tray.quitConfirm'),
       cancel: t('common.cancel'),
     })

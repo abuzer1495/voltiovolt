@@ -111,6 +111,27 @@ export function FirstStartPrompt({ onStart, onLater }: { onStart: () => void; on
   );
 }
 
+/**
+ * SimSummary is the Simulation result of the wizard: one sentence with the
+ * count of the scenarios, the note that nothing was shut down, and one line
+ * for each scenario (usability test u18, K2: the step showed only the word
+ * "passed").
+ */
+function SimSummary({ sim }: { sim: SimResult }) {
+  const n = sim.scenarios?.length ?? 0;
+  const passed = (sim.scenarios ?? []).filter((x) => x.pass).length;
+  return (
+    <div class={'wizard-sim msg ' + (sim.passed ? 'msg-ok' : 'msg-error')} role={sim.passed ? 'status' : 'alert'}>
+      <p>{t(sim.passed ? 'wizard.sim.passed' : 'wizard.sim.failed', { passed, n })}</p>
+      {n > 0 ? (
+        <ul class="small">
+          {sim.scenarios.map((x) => <li>{t('wizard.sim.row', { name: t('sim.s.' + x.name), result: t(x.pass ? 'sim.passed' : 'sim.failed') })}</li>)}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function PolicyStep({ elevated, onActivated }: { elevated: boolean; onActivated: () => void }) {
   const s = useStore(app);
   const p = s.policy;
@@ -169,7 +190,7 @@ function PolicyStep({ elevated, onActivated }: { elevated: boolean; onActivated:
         <button type="button" disabled={!elevated || busy} onClick={() => void simulate()}>{t('policy.simulate')}</button>
         <button type="button" class="primary" disabled={!canActivate(info, elevated) || busy} onClick={() => setAsk(true)}>{t('policy.activate')}</button>
       </div>
-      {sim ? <p role="status">{t(sim.passed ? 'sim.passed' : 'sim.failed')}</p> : null}
+      {sim ? <SimSummary sim={sim} /> : null}
       {(sim?.os_shutdown && !sim.os_shutdown.pass) || (info?.os_shutdown && !info.os_shutdown.pass) ? (
         <p role="alert" class="msg msg-error">{t('sim.os_shutdown.error')}</p>
       ) : null}

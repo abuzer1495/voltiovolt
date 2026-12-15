@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, errorCode, type PolicyInfo, type SimResult, type StatusPush } from '../api';
 import { Confirm, errText } from '../components';
 import { useModal } from '../dialog';
-import { DASH } from '../format';
+import { time } from '../format';
 import { HELP_LINKS, HelpLine } from '../help';
 import { t } from '../i18n';
 import { canActivate, FIELDS } from '../policyform';
@@ -14,6 +14,7 @@ import { createStore, useStore } from '../store';
 import { ModeView, Values, liveValues, modeOf } from './dashboard';
 import { BatteryDateField } from './battery';
 import { Ports } from './device';
+import { policyValueText } from './policy';
 import { Login, SetPin } from './pin';
 import { ModeChoice } from './simple';
 import { LanguageChoice } from './general';
@@ -39,6 +40,8 @@ export interface WizardResult {
   policy: boolean;
   telegram: boolean;
   email: boolean;
+  /** emailTest is the result of the last e-mail test in the wizard. */
+  emailTest?: 'sent' | 'failed' | '';
   modem: 'yes' | 'no' | 'skip' | '';
 }
 
@@ -111,6 +114,27 @@ export function FirstStartPrompt({ onStart, onLater }: { onStart: () => void; on
   );
 }
 
+/**
+ * SimSummary is the Simulation result of the wizard: one sentence with the
+ * count of the scenarios, the note that nothing was shut down, and one line
+ * for each scenario (usability test u18, K2: the step showed only the word
+ * "passed").
+ */
+function SimSummary({ sim }: { sim: SimResult }) {
+  const n = sim.scenarios?.length ?? 0;
+  const passed = (sim.scenarios ?? []).filter((x) => x.pass).length;
+  return (
+    <div class={'wizard-sim msg ' + (sim.passed ? 'msg-ok' : 'msg-error')} role={sim.passed ? 'status' : 'alert'}>
+      <p>{t(sim.passed ? 'wizard.sim.passed' : 'wizard.sim.failed', { passed, n })}</p>
+      {n > 0 ? (
+        <ul class="small">
+          {sim.scenarios.map((x) => <li>{t('wizard.sim.row', { name: t('sim.s.' + x.name), result: t(x.pass ? 'sim.passed' : 'sim.failed') })}</li>)}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function PolicyStep({ elevated, onActivated }: { elevated: boolean; onActivated: () => void }) {
   const s = useStore(app);
   const p = s.policy;
@@ -159,17 +183,18 @@ function PolicyStep({ elevated, onActivated }: { elevated: boolean; onActivated:
           {FIELDS.map((f) => (
             <div>
               <dt>{t('policy.f.' + f.key)}</dt>
-              <dd>{settings[f.key] === true ? t('common.on') : settings[f.key] === false ? t('common.off') : String(settings[f.key] ?? DASH)}</dd>
+              <dd>{policyValueText(f, settings[f.key])}</dd>
             </div>
           ))}
         </dl>
       )}
+      <p class="small">{t('wizard.policy.later')}</p>
       {!elevated ? <p class="note">{t('locked.need')}</p> : null}
       <div class="row">
         <button type="button" disabled={!elevated || busy} onClick={() => void simulate()}>{t('policy.simulate')}</button>
         <button type="button" class="primary" disabled={!canActivate(info, elevated) || busy} onClick={() => setAsk(true)}>{t('policy.activate')}</button>
       </div>
-      {sim ? <p role="status">{t(sim.passed ? 'sim.passed' : 'sim.failed')}</p> : null}
+      {sim ? <SimSummary sim={sim} /> : null}
       {(sim?.os_shutdown && !sim.os_shutdown.pass) || (info?.os_shutdown && !info.os_shutdown.pass) ? (
         <p role="alert" class="msg msg-error">{t('sim.os_shutdown.error')}</p>
       ) : null}
@@ -233,7 +258,7 @@ function TelegramStep({ elevated, onSaved }: { elevated: boolean; onSaved?: () =
       <p>{t('notify.telegram.steps')}</p>
       <HelpLine text={t('help.telegram.pair')} more={t('help.telegram.pair.more')} />
       <button type="button" disabled={!elevated} onClick={() => void pair()}>{t('notify.telegram.pair.button')}</button>
-      {active && code ? <p role="status" class="banner banner-info">{t('notify.telegram.code', { code, until: expires })}</p> : null}
+      {active && code ? <p role="status" class="banner banner-info">{t('notify.telegram.code', { code, until: time(expires) })}</p> : null}
       {msg ? <p role={msg.kind === 'error' ? 'alert' : 'status'} class={'msg msg-' + msg.kind}>{msg.text}</p> : null}
     </section>
   );
@@ -275,7 +300,7 @@ function EmailServerStep({ elevated }: { elevated: boolean }) {
   );
 }
 
-function EmailAccountStep({ elevated, onSaved }: { elevated: boolean; onSaved: () => void }) {
+function EmailAccountStep({ elevated, onSaved, onTested }: { elevated: boolean; onSaved: () => void; onTested?: (sent: boolean) => void }) {
   const d = useStore(emailDraft);
   const set = (v: Partial<typeof d>) => emailDraft.set({ ...emailDraft.get(), ...v });
   const [password, setPassword] = useState('');
@@ -304,8 +329,10 @@ function EmailAccountStep({ elevated, onSaved }: { elevated: boolean; onSaved: (
     try {
       await api.channelTest('email');
       setMsg({ kind: 'ok', text: t('notify.test.sent') });
+      onTested?.(true);
     } catch (x) {
       setMsg({ kind: 'error', text: errText(errorCode(x)) });
+      onTested?.(false);
     }
   }
   return (
@@ -355,6 +382,40 @@ export function valuesLoading(st: StatusPush | null, waitOver: boolean): boolean
   return !st || modeOf(st) === 'unknown' || (st.device?.state === 'connected' && !st.ups?.comm_lost);
 }
 
+/** typedPinForm is the form of the PIN step when a PIN field has text. */
+export function typedPinForm(root: HTMLElement | null): HTMLFormElement | null {
+  const form = root?.querySelector<HTMLFormElement>('section.pin form') ?? null;
+  if (!form) return null;
+  return [...form.querySelectorAll('input')].some((i) => i.value !== '') ? form : null;
+}
+
+/** submitForm sends the submit event of form (the same as its button). */
+function submitForm(form: HTMLFormElement): void {
+  if (typeof form.requestSubmit === 'function') form.requestSubmit();
+  else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+}
+
+/**
+ * telegramSummary is the Summary text of Telegram. "Yes" only when a chat
+ * is paired (usability test u18, H5). chats null: the state is not known.
+ */
+export function telegramSummary(saved: boolean, chats: number | null): string {
+  if (!saved) return t('wizard.summary.skipped');
+  if (chats === null) return t('wizard.summary.saved');
+  return chats > 0 ? t('wizard.summary.yes') : t('wizard.summary.telegram.nochat');
+}
+
+/**
+ * emailSummary is the Summary text of e-mail. "Yes" only after a test
+ * message was sent (usability test u18, H5).
+ */
+export function emailSummary(saved: boolean, test: 'sent' | 'failed' | ''): string {
+  if (!saved) return t('wizard.summary.skipped');
+  if (test === 'sent') return t('wizard.summary.email.sent');
+  if (test === 'failed') return t('wizard.summary.email.failed');
+  return t('wizard.summary.email.untested');
+}
+
 export function Wizard({ first = false, portable = false, startAt, onDone }: { first?: boolean; portable?: boolean; startAt?: Step; onDone?: () => void }) {
   const s = useStore(app);
   const uiMode = useStore(ui).mode;
@@ -365,6 +426,21 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
   const [modem, setModem] = useState<'yes' | 'no' | ''>('');
   const [portName, setPortName] = useState('');
   const [valuesWaitOver, setValuesWaitOver] = useState(false);
+  const [tgChats, setTgChats] = useState<number | null>(null);
+  useEffect(() => {
+    // Usability test u18, H5: the Summary said "Yes" for Telegram with no
+    // paired chat. Read the real state of the channel for the Summary.
+    if (step !== 'summary' || !res.telegram) return;
+    let stop = false;
+    setTgChats(null);
+    void api.channels().then((l) => {
+      const tg = l?.channels?.find((c) => c.name === 'telegram');
+      if (!stop) setTgChats(tg ? tg.chats : null);
+    }, () => undefined);
+    return () => {
+      stop = true;
+    };
+  }, [step, res.telegram]);
   useEffect(() => {
     // First start: Simple is preselected unless ui.mode is stored (OD-53).
     if (first) void firstStartMode();
@@ -416,9 +492,16 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
       if (!modem) return;
       setRes((r) => ({ ...r, modem: modem as 'yes' | 'no' }));
     }
-    if (step === 'pin' && !pinOptional && !s.auth?.pin_set) return;
-    if (step === 'pin' && pinOptional && !s.auth?.pin_set) {
-      skip();
+    if (step === 'pin' && !s.auth?.pin_set) {
+      // Usability test u18, H2: a typed PIN is saved with Next, as with
+      // "Set PIN". The PIN checks and their messages are the same. Only
+      // empty PIN fields skip the step (portable mode).
+      const form = typedPinForm(overlay.current);
+      if (form) {
+        submitForm(form);
+        return;
+      }
+      if (pinOptional) skip();
       return;
     }
     next();
@@ -467,6 +550,7 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
               setRes((r) => ({ ...r, port: n }));
             }, () => undefined);
           }} />
+          <p class="small">{t('wizard.port.sim')}</p>
           <div class="row">
             <button type="button" disabled={!elevated} onClick={() => {
               void api.setDeviceSettings({ 'device.transport': 'demo' }).then(() => {
@@ -487,7 +571,7 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
 
       {step === 'scan' ? (
         <>
-          <p class="intro">{t('wizard.scan.intro')}</p>
+          <HelpLine text={t('wizard.scan.intro')} more={t('device.scan.explain') + ' ' + t('device.scan.why')} />
           <Ports part="scan" elevated={elevated} onUsed={() => undefined} />
         </>
       ) : null}
@@ -533,7 +617,8 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
       {step === 'email' ? <EmailServerStep elevated={elevated} /> : null}
 
       {step === 'email2' ? (
-        <EmailAccountStep elevated={elevated} onSaved={() => setRes((r) => ({ ...r, email: true }))} />
+        <EmailAccountStep elevated={elevated} onSaved={() => setRes((r) => ({ ...r, email: true, emailTest: '' }))}
+          onTested={(sent) => setRes((r) => ({ ...r, emailTest: sent ? 'sent' : 'failed' }))} />
       ) : null}
 
       {step === 'modem' ? (
@@ -564,8 +649,8 @@ export function Wizard({ first = false, portable = false, startAt, onDone }: { f
             <div><dt>{t('wizard.summary.port')}</dt><dd>{res.port || t('wizard.summary.skipped')}</dd></div>
             <div><dt>{t('wizard.step.values')}</dt><dd>{res.values ? t('wizard.summary.yes') : t('wizard.summary.skipped')}</dd></div>
             <div><dt>{t('wizard.step.policy')}</dt><dd>{res.policy ? t('wizard.summary.active') : t('wizard.summary.skipped')}</dd></div>
-            <div><dt>{t('wizard.step.telegram')}</dt><dd>{res.telegram ? t('wizard.summary.yes') : t('wizard.summary.skipped')}</dd></div>
-            <div><dt>{t('notify.channel.email')}</dt><dd>{res.email ? t('wizard.summary.yes') : t('wizard.summary.skipped')}</dd></div>
+            <div><dt>{t('wizard.step.telegram')}</dt><dd>{telegramSummary(res.telegram, tgChats)}</dd></div>
+            <div><dt>{t('notify.channel.email')}</dt><dd>{emailSummary(res.email, res.emailTest ?? '')}</dd></div>
             <div><dt>{t('wizard.step.modem')}</dt><dd>
               {res.modem === 'yes' ? t('wizard.modem.yes') : res.modem === 'no' ? t('wizard.modem.no') : t('wizard.summary.skipped')}
             </dd></div>

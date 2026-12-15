@@ -164,6 +164,14 @@ const (
 	CodeNoUPS        = "no_ups"           // no UPS connected
 	CodeControlBusy  = "control_busy"     // another UPS Control request runs
 	CodeSendFailed   = "send_failed"      // channels.test: the Channel did not send the test message
+	// channels.test with a safe reason (usability test u18, K3). The
+	// message of the error is the same as with CodeSendFailed.
+	CodeSendHost     = "send_failed_host"     // the server name was not found
+	CodeSendConnect  = "send_failed_connect"  // no connection to the server port
+	CodeSendTimeout  = "send_failed_timeout"  // the server did not answer in time
+	CodeSendTLS      = "send_failed_tls"      // the secure connection failed
+	CodeSendAuth     = "send_failed_auth"     // the server refused the user name or the password
+	CodeSendPassword = "send_failed_password" // the password is not saved
 )
 
 // Methods of protocol version 1.

@@ -188,6 +188,17 @@ export function eventTypeTip(type: string): string | undefined {
 }
 
 /**
+ * eventTitle is the type text of an Event row. The end of a condition has
+ * "ended" in the title, for example "UPS too hot: ended" (usability test
+ * u18, K18: the row "INFO UPS too hot — cleared" read as if the UPS was
+ * too hot again).
+ */
+export function eventTitle(e: VltEvent): string {
+  const title = eventTypeText(e.type);
+  return e.data?.active === false ? t('plain.ended', { title }) : title;
+}
+
+/**
  * endedEvents gives the Events of list with "active": true that a newer
  * Event of list ends: the clear of the same type ("active": false), a new
  * start of the same type, or ONLINE for ON_BATTERY. Usability test u18,
@@ -226,7 +237,7 @@ export function EventRow({ e, ended = false }: { e: VltEvent; ended?: boolean })
       <td>
         <span aria-hidden="true">{sevIcon(e.severity)}</span> {t('sev.' + e.severity)}
       </td>
-      <td title={eventTypeTip(e.type)}>{eventTypeText(e.type)}{e.demo || e.data?.demo ? ' (' + t('event.demo') + ')' : ''}</td>
+      <td title={eventTypeTip(e.type)}>{eventTitle(e)}{e.demo || e.data?.demo ? ' (' + t('event.demo') + ')' : ''}</td>
       <td>{eventState(e, ended)}</td>
     </tr>
   );

@@ -429,6 +429,7 @@
   "lock.screen.title": "VoltioVolt is locked",
   "lock.screen.intro": "Enter your PIN to change settings. The Dashboard stays visible.",
   "lock.screen.close": "Close",
+  "lock.screen.hide": "Close this panel",
   "login.blocked": "Too many wrong PINs. Try again in {seconds} s.",
   "login.attempts": "You can enter an incorrect PIN {n} more times. Then PIN entry is blocked for 5 minutes or more.",
   "login.attempts.one": "One more incorrect PIN blocks PIN entry for 5 minutes or more.",

@@ -4,11 +4,12 @@
 // Events in plain language and a small settings panel. It has no elevated
 // settings. The countdown banner with Cancel is the same as in Expert mode.
 import { CommLostHelp } from '../commhelp';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Countdown, PolicyInfo, StatusPush, VltEvent } from '../api';
 import { DASH, num, time, value } from '../format';
 import { t, tn } from '../i18n';
 import { modeLocked, setMode, ui, type UIMode } from '../mode';
+import { reveal } from '../reveal';
 import { app } from '../state';
 import { useStore } from '../store';
 import { LanguageSettings } from './general';
@@ -99,6 +100,28 @@ export function health(s: StatusPush | null, cd: Countdown | null): HealthInfo {
   return { level: 'good', reasons: [{ key: 'health.good.sentence' }] };
 }
 
+/**
+ * ADVICE gives the "What to do" text of a health reason (usability test
+ * u18, K5: overload and over temperature told no action).
+ */
+const ADVICE: Record<string, string> = {
+  'health.overload': 'health.advice.overload',
+  'health.load_high': 'health.advice.load_high',
+  'health.over_temp': 'health.advice.temp',
+  'health.temp_high': 'health.advice.temp',
+  'health.fault': 'health.advice.fault',
+};
+
+/** healthAdvice returns the i18n keys of the advice for the reasons, without repeats. */
+export function healthAdvice(reasons: HealthReason[]): string[] {
+  const out: string[] = [];
+  for (const r of reasons) {
+    const a = ADVICE[r.key];
+    if (a && !out.includes(a)) out.push(a);
+  }
+  return out;
+}
+
 const HEALTH_ICON: Record<Health, string> = { good: '✓', attention: '⚠', problem: '⛔' };
 const HEALTH_KIND: Record<Health, string> = { good: 'ok', attention: 'warn', problem: 'crit' };
 
@@ -165,6 +188,35 @@ export function ModeChoice({ name = 'ui-mode' }: { name?: string }) {
   );
 }
 
+/**
+ * openExpertScreen opens a screen of Expert mode, for example the Shutdown
+ * Policy screen. Simple mode has no elevated settings (OD-53), so the
+ * automatic shutdown and the notifications are set in Expert mode
+ * (usability test u18, K4: Simple mode had no way to them). It does not
+ * change a setting. While the GUI is locked, it does nothing and gives
+ * false.
+ */
+export async function openExpertScreen(route: 'policy' | 'notifications'): Promise<boolean> {
+  if (!(await setMode('expert'))) return false;
+  if (typeof location !== 'undefined') location.hash = '#' + route;
+  return true;
+}
+
+/** ExpertLinks are the buttons to the Expert screens of Simple mode. */
+function ExpertLinks({ auto, notify }: { auto: boolean; notify?: boolean }) {
+  const [locked, setLocked] = useState(false);
+  const open = (r: 'policy' | 'notifications') => void openExpertScreen(r).then((ok) => setLocked(!ok));
+  return (
+    <>
+      <div class="row">
+        <button type="button" onClick={() => open('policy')}>{t(auto ? 'simple.auto.change' : 'simple.auto.setup')}</button>
+        {notify ? <button type="button" onClick={() => open('notifications')}>{t('simple.notify.setup')}</button> : null}
+      </div>
+      {locked ? <p class="note" role="status">{t('locked.need')}</p> : null}
+    </>
+  );
+}
+
 function Tile({ label, text, hint }: { label: string; text: string; hint?: string }) {
   return (
     <div class="tile" title={hint}>
@@ -178,6 +230,10 @@ function Tile({ label, text, hint }: { label: string; text: string; hint?: strin
 export function Simple() {
   const s = useStore(app);
   const [panel, setPanel] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (panel) reveal(panelRef.current);
+  }, [panel]);
   const h = health(s.status, s.countdown);
   const m = liveValues(s.status);
   const charge = m['battery.charge'] ?? m['battery.charge_estimate'];
@@ -196,6 +252,9 @@ export function Simple() {
               {h.reasons.slice(1).map((r) => <li>{t(r.key, r.vars)}</li>)}
             </ul>
           ) : null}
+          {healthAdvice(h.reasons).map((a) => (
+            <p class="status-advice"><strong>{t('health.advice.title')}</strong> {t(a)}</p>
+          ))}
           {s.status && h.reasons.some((r) => r.key === 'health.comm_lost') ? <CommLostHelp s={s.status} simple /> : null}
         </div>
         {back ? <p class="status-note small">{t('health.mains_back', { time: time(back.at), duration: durationText(back.seconds) })}</p> : null}
@@ -214,6 +273,7 @@ export function Simple() {
           <strong>{auto ? t('simple.auto.on') : t('simple.auto.off')}</strong>
           {auto ? <> {triggerSentence(s.policy)}</> : null}
         </p>
+        {!auto ? <ExpertLinks auto={auto} /> : null}
       </section>
       <section class="card" aria-labelledby="simple-chart-title">
         <h3 id="simple-chart-title">{t('simple.chart')}</h3>
@@ -231,11 +291,13 @@ export function Simple() {
         <button type="button" aria-expanded={panel} onClick={() => setPanel(!panel)}>{t('simple.settings')}</button>
       </div>
       {panel ? (
-        <section class="card simple-settings" aria-labelledby="simple-settings-title">
+        <section class="card simple-settings" aria-labelledby="simple-settings-title" ref={panelRef}>
           <h3 id="simple-settings-title">{t('simple.settings')}</h3>
           <LanguageSettings />
           <ScaleChoice id="ui-scale-simple" />
           <ModeChoice name="ui-mode-simple" />
+          <p class="small">{t('simple.expert.note')}</p>
+          <ExpertLinks auto={auto} notify />
           <button type="button" onClick={() => startWizard()}>{t('wizard.general.start')}</button>
         </section>
       ) : null}

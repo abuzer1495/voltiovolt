@@ -361,7 +361,7 @@
   "help.battery.cell_empty": "Empty voltage of one cell (on-line).",
   "help.battery.cell_full": "Full voltage of one cell (on-line).",
   "help.battery.title": "Battery estimate",
-  "help.dataDir": "This folder holds the database, the Vault, the logs and the audit log. Make a copy of this folder to keep your history.",
+  "help.dataDir": "This folder holds the database, the Vault, the logs and the audit log. You can see the audit log at the end of the Security screen (unlock with your PIN first). Make a copy of this folder to keep your history.",
   "help.dtr": "Keep the default (unchanged) unless the UPS does not answer.",
   "help.email.gmail": "Use a Google app password, not your normal password.",
   "help.email.gmail.more": "Steps: turn on 2-Step Verification, make an app password, paste the 16-character app password (not the normal password). Example user: name@gmail.com.",

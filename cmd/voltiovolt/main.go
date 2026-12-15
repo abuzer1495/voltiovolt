@@ -317,7 +317,7 @@ func run(dir string, opt demoOpts) error {
 		MinHeight: gui.MinWindowHeight,
 		URL:       "/",
 	})
-	var hinted sync.Once
+	var hinted, hintedMin sync.Once
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		e.Cancel()
 		if closeAction(trayHost()) == closeMinimise {
@@ -326,6 +326,11 @@ func run(dir string, opt demoOpts) error {
 			// is no tray icon. Minimise it, so that the taskbar or
 			// Alt+Tab can restore it (usability test u13, finding 14).
 			win.Minimise()
+			// Usability test u18, K16: tell one time that the monitoring
+			// continues and where the window is.
+			hintedMin.Do(func() {
+				showHintOnce(app, filepath.Join(dir, minimiseHintMarker), dialogTexts(m.TrayTexts()).StillMonitoringMinimised)
+			})
 			return
 		}
 		win.Hide()
@@ -405,20 +410,39 @@ const (
 
 // quitDialogTexts are the texts of the native dialogs in the current
 // language, with the English texts of VLT-IS-008 as the defaults.
-type quitDialogTexts struct{ StillMonitoring, QuitConfirm, Quit, Cancel string }
+type quitDialogTexts struct{ StillMonitoring, StillMonitoringMinimised, QuitConfirm, Quit, Cancel string }
 
 func dialogTexts(tx gui.TrayTexts) quitDialogTexts {
 	tx = tx.WithDefaults()
-	return quitDialogTexts{StillMonitoring: tx.StillMonitoring, QuitConfirm: tx.QuitConfirm, Quit: tx.Quit, Cancel: tx.Cancel}
+	return quitDialogTexts{StillMonitoring: tx.StillMonitoring, StillMonitoringMinimised: tx.StillMonitoringMinimised,
+		QuitConfirm: tx.QuitConfirm, Quit: tx.Quit, Cancel: tx.Cancel}
 }
 
 func showStillMonitoring(app *application.App, dir string, tx gui.TrayTexts) {
-	marker := filepath.Join(dir, ".tray-hint-shown")
-	if _, err := os.Stat(marker); err == nil {
+	showHintOnce(app, filepath.Join(dir, ".tray-hint-shown"), dialogTexts(tx).StillMonitoring)
+}
+
+// minimiseHintMarker is the file of the data folder that records that the
+// hint of a minimised window was shown (one time for a data folder).
+const minimiseHintMarker = ".minimise-hint-shown"
+
+// showHintOnce shows the information dialog msg when the file marker does
+// not exist, and writes the marker.
+func showHintOnce(app *application.App, marker, msg string) {
+	if !hintNeeded(marker) {
 		return
 	}
+	app.Dialog.Info().SetTitle("VoltioVolt").SetMessage(msg).Show()
+}
+
+// hintNeeded reports whether the hint of marker was not shown yet, and
+// records it as shown.
+func hintNeeded(marker string) bool {
+	if _, err := os.Stat(marker); err == nil {
+		return false
+	}
 	_ = os.WriteFile(marker, []byte("1\n"), 0o600)
-	app.Dialog.Info().SetTitle("VoltioVolt").SetMessage(dialogTexts(tx).StillMonitoring).Show()
+	return true
 }
 
 func confirmAndQuit(app *application.App, tx gui.TrayTexts, stop func()) {

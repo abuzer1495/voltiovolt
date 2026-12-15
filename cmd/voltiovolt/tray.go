@@ -22,7 +22,8 @@ func setupTray(app *application.App, win *application.WebviewWindow, m *gui.Mana
 	quit := menu.Add(tx.Quit)
 	open.OnClick(func(*application.Context) { win.Show(); win.Focus() })
 	lock.OnClick(func(*application.Context) { _ = api.Logout() })
-	quit.OnClick(func(*application.Context) { onQuit() })
+	// Not on the UI thread: onQuit waits for the answer of a dialog.
+	quit.OnClick(func(*application.Context) { go onQuit() })
 	tray.SetMenu(menu)
 	tray.OnClick(func() { win.Show(); win.Focus() })
 	var mu sync.Mutex

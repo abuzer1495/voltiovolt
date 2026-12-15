@@ -217,3 +217,22 @@ describe('keep-alive after user input (OD-52)', () => {
     expect(fake.calls.filter((c) => c.method === 'Touch')).toHaveLength(1);
   });
 });
+
+describe('lock panel close button (usability test u18, K13)', () => {
+  it('names the panel, so that it does not read as "shut down the computer"', async () => {
+    engine = { pin_set: true, elevated: false };
+    app.set({ ...app.get(), auth: { ...engine } });
+    await show(<App />);
+    const panel = root.querySelector('.lock-screen') as HTMLElement;
+    const labels = [...panel.querySelectorAll('button')].map((b) => b.textContent?.trim());
+    expect(labels).toContain(t('lock.screen.hide'));
+    expect(labels).not.toContain(t('lock.screen.close'));
+    expect(t('lock.screen.hide')).toBe('Close this panel');
+    setLang('tr');
+    expect(t('lock.screen.hide')).toBe('Bu paneli kapat');
+    setLang('en');
+    const b = [...panel.querySelectorAll('button')].find((x) => x.textContent?.trim() === t('lock.screen.hide')) as HTMLButtonElement;
+    await act(async () => { b.click(); await tick(); });
+    expect(root.querySelector('.lock-screen')).toBeNull();
+  });
+});
